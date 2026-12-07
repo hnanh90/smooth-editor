@@ -1,0 +1,9 @@
+@implements IAsyncDisposable
+
+@* The JS core builds the editor frame (.se-editor: toolbar, surface) inside the mount element and shows every
+   dialog. JS never changes the elements rendered here; it only clicks the hidden InputFiles for uploads. *@
+<div class="@RootClass" style="@RootStyle" @attributes="AdditionalAttributes">
+    <div class="se-editor-root__mount" @ref="_mount"></div>
+    <InputFile @ref="_imagesInput" OnChange="OnFilesPickedAsync" multiple accept="image/*" hidden tabindex="-1" />
+    <InputFile @ref="_imageInput" OnChange="OnFilesPickedAsync" accept="image/*" hidden tabindex="-1" />
+</div>

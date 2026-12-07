@@ -1,0 +1,1252 @@
+{
+  "rule": "Trim invisible characters from both ends: U+0000-U+0020, U+007F-U+00A0, U+00AD, U+1680, U+180E, U+2000-U+200F, U+2028-U+202F, U+205F-U+2064, U+3000, U+FEFF. Reject an empty result. Reject any of those characters inside, any backslash, any unpaired surrogate, and more than 4096 characters. Allow a site-relative path: \"/\" not followed by \"/\" or backslash (\"/\" alone is allowed). Otherwise require \"http://\" or \"https://\" (any case), then an authority made of: a host name (dot-separated non-empty labels of ASCII letters, digits, \"-\" and \"_\"; hosts are ASCII only, so an internationalised host must be written in its xn-- form; if the last label is all digits or \"0x...\", the host must be a dotted-decimal IPv4 address, 0-255, no leading zeros) or an IPv6 literal (\"[\", hex digits, \":\" and \".\", \"]\"), then an optional \":port\" of 1-5 digits. So no \"@\" (user info) and no \"%\". The whole value must then parse as an absolute http(s) URL with a non-empty host (JS: new URL(); C#: Uri.TryCreate). Links only (safeLinkUrl / IsAllowedLinkHref): also allow \"mailto:\" and \"tel:\" (any case) followed by at least one character. An allowed value is returned as the trimmed original string, never normalised. \"expected\" is that string, or null when rejected.",
+  "image": [
+    {
+      "input": "https://example.com/img/a.png",
+      "expected": "https://example.com/img/a.png",
+      "note": "https with path"
+    },
+    {
+      "input": "http://example.com/a.png",
+      "expected": "http://example.com/a.png",
+      "note": "http"
+    },
+    {
+      "input": "https://example.com",
+      "expected": "https://example.com",
+      "note": "no path"
+    },
+    {
+      "input": "https://example.com/a.png?w=800&h=600#top",
+      "expected": "https://example.com/a.png?w=800&h=600#top",
+      "note": "query and fragment"
+    },
+    {
+      "input": "https://example.com:8443/a.png",
+      "expected": "https://example.com:8443/a.png",
+      "note": "port"
+    },
+    {
+      "input": "https://example.com:65535/",
+      "expected": "https://example.com:65535/",
+      "note": "highest port"
+    },
+    {
+      "input": "HTTPS://EXAMPLE.COM/A.PNG",
+      "expected": "HTTPS://EXAMPLE.COM/A.PNG",
+      "note": "upper-case scheme and host, returned unchanged"
+    },
+    {
+      "input": "Http://example.com/a.png",
+      "expected": "Http://example.com/a.png",
+      "note": "mixed-case scheme"
+    },
+    {
+      "input": "https://bücher.example/a.png",
+      "expected": null,
+      "note": "IDN host: hosts are ASCII only, use the xn-- form"
+    },
+    {
+      "input": "https://xn--bcher-kva.example/a.png",
+      "expected": "https://xn--bcher-kva.example/a.png",
+      "note": "punycode host"
+    },
+    {
+      "input": "https://xn--vit-nam-1wa.example/",
+      "expected": "https://xn--vit-nam-1wa.example/",
+      "note": "punycode host (Vietnamese)"
+    },
+    {
+      "input": "https://xn--mgbh0fb.example/",
+      "expected": "https://xn--mgbh0fb.example/",
+      "note": "punycode form of a right-to-left host"
+    },
+    {
+      "input": "https://127.0.0.1/a.png",
+      "expected": "https://127.0.0.1/a.png",
+      "note": "IPv4 host"
+    },
+    {
+      "input": "https://[::1]/a.png",
+      "expected": "https://[::1]/a.png",
+      "note": "IPv6 host"
+    },
+    {
+      "input": "http://localhost:3000/a.png",
+      "expected": "http://localhost:3000/a.png",
+      "note": "single-label host with port"
+    },
+    {
+      "input": "https://my_host.example/a.png",
+      "expected": "https://my_host.example/a.png",
+      "note": "underscore in host"
+    },
+    {
+      "input": "https://cdn.example.com/a%20b.png",
+      "expected": "https://cdn.example.com/a%20b.png",
+      "note": "percent-encoding in the path"
+    },
+    {
+      "input": "https://example.com/ảnh.png",
+      "expected": "https://example.com/ảnh.png",
+      "note": "non-ASCII path"
+    },
+    {
+      "input": "https://example.com/a.png#@evil.example",
+      "expected": "https://example.com/a.png#@evil.example",
+      "note": "@ after the authority is only a fragment"
+    },
+    {
+      "input": "/img/a.png",
+      "expected": "/img/a.png",
+      "note": "site-relative path"
+    },
+    {
+      "input": "/",
+      "expected": "/",
+      "note": "root path"
+    },
+    {
+      "input": "/img/a.png?v=2#x",
+      "expected": "/img/a.png?v=2#x",
+      "note": "path with query and fragment"
+    },
+    {
+      "input": "/img/\ud83d\ude00.png",
+      "expected": "/img/\ud83d\ude00.png",
+      "note": "astral character (surrogate pair) in a path"
+    },
+    {
+      "input": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "note": "exactly 4096 characters"
+    },
+    {
+      "input": "  https://example.com/a.png  ",
+      "expected": "https://example.com/a.png",
+      "note": "spaces trimmed"
+    },
+    {
+      "input": "\t/img/a.png\n",
+      "expected": "/img/a.png",
+      "note": "tab and newline trimmed"
+    },
+    {
+      "input": "\u00a0/img/a.png\ufeff",
+      "expected": "/img/a.png",
+      "note": "NBSP and BOM trimmed"
+    },
+    {
+      "input": "\u0000\u3000https://example.com/\u0085",
+      "expected": "https://example.com/",
+      "note": "NUL, ideographic space and NEL trimmed"
+    },
+    {
+      "input": "//evil.example/a.png",
+      "expected": null,
+      "note": "protocol-relative"
+    },
+    {
+      "input": "/\\evil.example/a.png",
+      "expected": null,
+      "note": "slash backslash: browsers resolve to https://evil.example/"
+    },
+    {
+      "input": "\\\\evil.example/a.png",
+      "expected": null,
+      "note": "double backslash"
+    },
+    {
+      "input": "/\t/evil.example",
+      "expected": null,
+      "note": "slash TAB slash: browsers strip the TAB"
+    },
+    {
+      "input": "/\n/evil.example",
+      "expected": null,
+      "note": "slash LF slash: browsers strip the LF"
+    },
+    {
+      "input": "/\r/evil.example",
+      "expected": null,
+      "note": "slash CR slash: browsers strip the CR"
+    },
+    {
+      "input": "/img\\a.png",
+      "expected": null,
+      "note": "backslash anywhere"
+    },
+    {
+      "input": "/img/a b.png",
+      "expected": null,
+      "note": "space inside a path"
+    },
+    {
+      "input": "https://exa mple.com/a.png",
+      "expected": null,
+      "note": "space inside the host"
+    },
+    {
+      "input": "/img/a\u00a0b.png",
+      "expected": null,
+      "note": "NBSP inside"
+    },
+    {
+      "input": "https://ex\u200bample.com/",
+      "expected": null,
+      "note": "zero-width space inside the host"
+    },
+    {
+      "input": "https://ex\u00adample.com/",
+      "expected": null,
+      "note": "soft hyphen inside the host"
+    },
+    {
+      "input": "https://example.com/\u202egnp.exe",
+      "expected": null,
+      "note": "right-to-left override"
+    },
+    {
+      "input": "https://example.com/a\u2028b",
+      "expected": null,
+      "note": "line separator"
+    },
+    {
+      "input": "https://example.com/a\u007fb",
+      "expected": null,
+      "note": "DEL"
+    },
+    {
+      "input": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": null,
+      "note": "4097 characters"
+    },
+    {
+      "input": "https://",
+      "expected": null,
+      "note": "no host"
+    },
+    {
+      "input": "http://",
+      "expected": null,
+      "note": "no host"
+    },
+    {
+      "input": "https:///evil.example",
+      "expected": null,
+      "note": "empty authority (browsers would read evil.example as the host)"
+    },
+    {
+      "input": "https:/evil.example",
+      "expected": null,
+      "note": "one slash"
+    },
+    {
+      "input": "https:evil.example",
+      "expected": null,
+      "note": "no slashes"
+    },
+    {
+      "input": "https://:443/",
+      "expected": null,
+      "note": "port without host"
+    },
+    {
+      "input": "https://example.com:/a.png",
+      "expected": null,
+      "note": "empty port"
+    },
+    {
+      "input": "https://example.com:65536/",
+      "expected": null,
+      "note": "port out of range"
+    },
+    {
+      "input": "https://example.com:8080:90/",
+      "expected": null,
+      "note": "two ports"
+    },
+    {
+      "input": "https://[::1/",
+      "expected": null,
+      "note": "unclosed IPv6 literal"
+    },
+    {
+      "input": "https://[fe80::1%25eth0]/",
+      "expected": null,
+      "note": "IPv6 zone id"
+    },
+    {
+      "input": "https://.example.com/",
+      "expected": null,
+      "note": "empty first label"
+    },
+    {
+      "input": "https://exa..mple.com/",
+      "expected": null,
+      "note": "empty label"
+    },
+    {
+      "input": "https://example.com./",
+      "expected": null,
+      "note": "trailing dot"
+    },
+    {
+      "input": "https://good.example@evil.example/a.png",
+      "expected": null,
+      "note": "user info"
+    },
+    {
+      "input": "https://user:pass@example.com/",
+      "expected": null,
+      "note": "user and password"
+    },
+    {
+      "input": "https://@evil.example/",
+      "expected": null,
+      "note": "empty user info"
+    },
+    {
+      "input": "https://exa%41mple.com/",
+      "expected": null,
+      "note": "percent-encoding in the host"
+    },
+    {
+      "input": "https://ex*ample.com/",
+      "expected": null,
+      "note": "* in the host"
+    },
+    {
+      "input": "https://exa{mple.com/",
+      "expected": null,
+      "note": "{ in the host"
+    },
+    {
+      "input": "https://exa'mple.com/",
+      "expected": null,
+      "note": "' in the host"
+    },
+    {
+      "input": "https://exa+mple.com/",
+      "expected": null,
+      "note": "+ in the host"
+    },
+    {
+      "input": "https://exa\u3002mple.com/",
+      "expected": null,
+      "note": "ideographic full stop in the host"
+    },
+    {
+      "input": "https://\u2488.example/",
+      "expected": null,
+      "note": "digit-full-stop symbol in the host"
+    },
+    {
+      "input": "https://𝐞xample.com/",
+      "expected": null,
+      "note": "astral letter in the host"
+    },
+    {
+      "input": "https://مثال.example/",
+      "expected": null,
+      "note": "right-to-left (Arabic) host: use the xn-- form"
+    },
+    {
+      "input": "https://דוגמה.example/",
+      "expected": null,
+      "note": "right-to-left (Hebrew) host: use the xn-- form"
+    },
+    {
+      "input": "https://exa٠.com/",
+      "expected": null,
+      "note": "Arabic-Indic digit in the host"
+    },
+    {
+      "input": "https://vi\u1ec7tnam.example/",
+      "expected": null,
+      "note": "IDN host (Vietnamese): use the xn-- form"
+    },
+    {
+      "input": "https://b\u00fccher-.example/",
+      "expected": null,
+      "note": "IDN label ending in a hyphen (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\u1c8a.example/",
+      "expected": null,
+      "note": "Unicode 16 letter U+1C8A in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\ua7cb.example/",
+      "expected": null,
+      "note": "Unicode 16 letter U+A7CB in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\u0cf3.example/",
+      "expected": null,
+      "note": "Unicode 15 letter U+0CF3 in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\u0ece.example/",
+      "expected": null,
+      "note": "Unicode 15 mark U+0ECE in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://\u115f.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+115F as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\u3164.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+3164 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\uffa0.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+FFA0 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\u17b4.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+17B4 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\u180b.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+180B as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\ufe00.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+FE00 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://a.\uff11\uff12\uff13/",
+      "expected": null,
+      "note": "fullwidth digits as the last label"
+    },
+    {
+      "input": "https://\uff10\uff58\uff17\uff46.\uff11/",
+      "expected": null,
+      "note": "fullwidth 0x7f.1: would resolve to 127.0.0.1"
+    },
+    {
+      "input": "https://999.1.1.1/",
+      "expected": null,
+      "note": "IPv4 part over 255"
+    },
+    {
+      "input": "https://1.2.3.4.5/",
+      "expected": null,
+      "note": "five numeric parts"
+    },
+    {
+      "input": "https://0x7f.1/",
+      "expected": null,
+      "note": "hex and short IPv4 form"
+    },
+    {
+      "input": "https://010.0.0.1/",
+      "expected": null,
+      "note": "IPv4 part with a leading zero"
+    },
+    {
+      "input": "https://example.123/",
+      "expected": null,
+      "note": "numeric last label that is not an IPv4 address"
+    },
+    {
+      "input": "javascript:alert(1)",
+      "expected": null,
+      "note": "javascript:"
+    },
+    {
+      "input": "JavaScript:alert(1)",
+      "expected": null,
+      "note": "javascript: mixed case"
+    },
+    {
+      "input": "JAVASCRIPT:alert(1)",
+      "expected": null,
+      "note": "javascript: upper case"
+    },
+    {
+      "input": "\u0000javascript:alert(1)",
+      "expected": null,
+      "note": "javascript: after a NUL (trimmed, still rejected)"
+    },
+    {
+      "input": "\tjavascript:alert(1)",
+      "expected": null,
+      "note": "javascript: after a TAB"
+    },
+    {
+      "input": " javascript:alert(1)",
+      "expected": null,
+      "note": "javascript: after a space"
+    },
+    {
+      "input": "java\tscript:alert(1)",
+      "expected": null,
+      "note": "javascript: with a TAB inside"
+    },
+    {
+      "input": "data:image/png;base64,iVBORw0KGgo=",
+      "expected": null,
+      "note": "data:"
+    },
+    {
+      "input": "DATA:image/svg+xml,<svg/>",
+      "expected": null,
+      "note": "data: upper case"
+    },
+    {
+      "input": "blob:https://example.com/0f6d",
+      "expected": null,
+      "note": "blob:"
+    },
+    {
+      "input": "ftp://example.com/a.png",
+      "expected": null,
+      "note": "ftp:"
+    },
+    {
+      "input": "file:///etc/passwd",
+      "expected": null,
+      "note": "file: with an empty host"
+    },
+    {
+      "input": "file://server/share/a.png",
+      "expected": null,
+      "note": "file:"
+    },
+    {
+      "input": "sms:+84123456",
+      "expected": null,
+      "note": "sms:"
+    },
+    {
+      "input": "xmpp:a@b.example",
+      "expected": null,
+      "note": "xmpp:"
+    },
+    {
+      "input": "httpx://example.com/",
+      "expected": null,
+      "note": "unknown scheme starting with http"
+    },
+    {
+      "input": "img/a.png",
+      "expected": null,
+      "note": "relative path"
+    },
+    {
+      "input": "example.com",
+      "expected": null,
+      "note": "bare host name"
+    },
+    {
+      "input": "./a.png",
+      "expected": null,
+      "note": "dot-relative path"
+    },
+    {
+      "input": "../a.png",
+      "expected": null,
+      "note": "parent-relative path"
+    },
+    {
+      "input": "#x",
+      "expected": null,
+      "note": "fragment only"
+    },
+    {
+      "input": "?x",
+      "expected": null,
+      "note": "query only"
+    },
+    {
+      "input": "",
+      "expected": null,
+      "note": "empty"
+    },
+    {
+      "input": "   ",
+      "expected": null,
+      "note": "spaces only"
+    },
+    {
+      "input": "\t\n",
+      "expected": null,
+      "note": "TAB and LF only"
+    },
+    {
+      "input": null,
+      "expected": null,
+      "note": "null"
+    },
+    {
+      "input": "mailto:a@b.example",
+      "expected": null,
+      "note": "mailto: is for links only"
+    },
+    {
+      "input": "tel:+84123456",
+      "expected": null,
+      "note": "tel: is for links only"
+    }
+  ],
+  "link": [
+    {
+      "input": "https://example.com/img/a.png",
+      "expected": "https://example.com/img/a.png",
+      "note": "https with path"
+    },
+    {
+      "input": "http://example.com/a.png",
+      "expected": "http://example.com/a.png",
+      "note": "http"
+    },
+    {
+      "input": "https://example.com",
+      "expected": "https://example.com",
+      "note": "no path"
+    },
+    {
+      "input": "https://example.com/a.png?w=800&h=600#top",
+      "expected": "https://example.com/a.png?w=800&h=600#top",
+      "note": "query and fragment"
+    },
+    {
+      "input": "https://example.com:8443/a.png",
+      "expected": "https://example.com:8443/a.png",
+      "note": "port"
+    },
+    {
+      "input": "https://example.com:65535/",
+      "expected": "https://example.com:65535/",
+      "note": "highest port"
+    },
+    {
+      "input": "HTTPS://EXAMPLE.COM/A.PNG",
+      "expected": "HTTPS://EXAMPLE.COM/A.PNG",
+      "note": "upper-case scheme and host, returned unchanged"
+    },
+    {
+      "input": "Http://example.com/a.png",
+      "expected": "Http://example.com/a.png",
+      "note": "mixed-case scheme"
+    },
+    {
+      "input": "https://bücher.example/a.png",
+      "expected": null,
+      "note": "IDN host: hosts are ASCII only, use the xn-- form"
+    },
+    {
+      "input": "https://xn--bcher-kva.example/a.png",
+      "expected": "https://xn--bcher-kva.example/a.png",
+      "note": "punycode host"
+    },
+    {
+      "input": "https://xn--vit-nam-1wa.example/",
+      "expected": "https://xn--vit-nam-1wa.example/",
+      "note": "punycode host (Vietnamese)"
+    },
+    {
+      "input": "https://xn--mgbh0fb.example/",
+      "expected": "https://xn--mgbh0fb.example/",
+      "note": "punycode form of a right-to-left host"
+    },
+    {
+      "input": "https://127.0.0.1/a.png",
+      "expected": "https://127.0.0.1/a.png",
+      "note": "IPv4 host"
+    },
+    {
+      "input": "https://[::1]/a.png",
+      "expected": "https://[::1]/a.png",
+      "note": "IPv6 host"
+    },
+    {
+      "input": "http://localhost:3000/a.png",
+      "expected": "http://localhost:3000/a.png",
+      "note": "single-label host with port"
+    },
+    {
+      "input": "https://my_host.example/a.png",
+      "expected": "https://my_host.example/a.png",
+      "note": "underscore in host"
+    },
+    {
+      "input": "https://cdn.example.com/a%20b.png",
+      "expected": "https://cdn.example.com/a%20b.png",
+      "note": "percent-encoding in the path"
+    },
+    {
+      "input": "https://example.com/ảnh.png",
+      "expected": "https://example.com/ảnh.png",
+      "note": "non-ASCII path"
+    },
+    {
+      "input": "https://example.com/a.png#@evil.example",
+      "expected": "https://example.com/a.png#@evil.example",
+      "note": "@ after the authority is only a fragment"
+    },
+    {
+      "input": "/img/a.png",
+      "expected": "/img/a.png",
+      "note": "site-relative path"
+    },
+    {
+      "input": "/",
+      "expected": "/",
+      "note": "root path"
+    },
+    {
+      "input": "/img/a.png?v=2#x",
+      "expected": "/img/a.png?v=2#x",
+      "note": "path with query and fragment"
+    },
+    {
+      "input": "/img/\ud83d\ude00.png",
+      "expected": "/img/\ud83d\ude00.png",
+      "note": "astral character (surrogate pair) in a path"
+    },
+    {
+      "input": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "note": "exactly 4096 characters"
+    },
+    {
+      "input": "  https://example.com/a.png  ",
+      "expected": "https://example.com/a.png",
+      "note": "spaces trimmed"
+    },
+    {
+      "input": "\t/img/a.png\n",
+      "expected": "/img/a.png",
+      "note": "tab and newline trimmed"
+    },
+    {
+      "input": "\u00a0/img/a.png\ufeff",
+      "expected": "/img/a.png",
+      "note": "NBSP and BOM trimmed"
+    },
+    {
+      "input": "\u0000\u3000https://example.com/\u0085",
+      "expected": "https://example.com/",
+      "note": "NUL, ideographic space and NEL trimmed"
+    },
+    {
+      "input": "//evil.example/a.png",
+      "expected": null,
+      "note": "protocol-relative"
+    },
+    {
+      "input": "/\\evil.example/a.png",
+      "expected": null,
+      "note": "slash backslash: browsers resolve to https://evil.example/"
+    },
+    {
+      "input": "\\\\evil.example/a.png",
+      "expected": null,
+      "note": "double backslash"
+    },
+    {
+      "input": "/\t/evil.example",
+      "expected": null,
+      "note": "slash TAB slash: browsers strip the TAB"
+    },
+    {
+      "input": "/\n/evil.example",
+      "expected": null,
+      "note": "slash LF slash: browsers strip the LF"
+    },
+    {
+      "input": "/\r/evil.example",
+      "expected": null,
+      "note": "slash CR slash: browsers strip the CR"
+    },
+    {
+      "input": "/img\\a.png",
+      "expected": null,
+      "note": "backslash anywhere"
+    },
+    {
+      "input": "/img/a b.png",
+      "expected": null,
+      "note": "space inside a path"
+    },
+    {
+      "input": "https://exa mple.com/a.png",
+      "expected": null,
+      "note": "space inside the host"
+    },
+    {
+      "input": "/img/a\u00a0b.png",
+      "expected": null,
+      "note": "NBSP inside"
+    },
+    {
+      "input": "https://ex\u200bample.com/",
+      "expected": null,
+      "note": "zero-width space inside the host"
+    },
+    {
+      "input": "https://ex\u00adample.com/",
+      "expected": null,
+      "note": "soft hyphen inside the host"
+    },
+    {
+      "input": "https://example.com/\u202egnp.exe",
+      "expected": null,
+      "note": "right-to-left override"
+    },
+    {
+      "input": "https://example.com/a\u2028b",
+      "expected": null,
+      "note": "line separator"
+    },
+    {
+      "input": "https://example.com/a\u007fb",
+      "expected": null,
+      "note": "DEL"
+    },
+    {
+      "input": "/aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+      "expected": null,
+      "note": "4097 characters"
+    },
+    {
+      "input": "https://",
+      "expected": null,
+      "note": "no host"
+    },
+    {
+      "input": "http://",
+      "expected": null,
+      "note": "no host"
+    },
+    {
+      "input": "https:///evil.example",
+      "expected": null,
+      "note": "empty authority (browsers would read evil.example as the host)"
+    },
+    {
+      "input": "https:/evil.example",
+      "expected": null,
+      "note": "one slash"
+    },
+    {
+      "input": "https:evil.example",
+      "expected": null,
+      "note": "no slashes"
+    },
+    {
+      "input": "https://:443/",
+      "expected": null,
+      "note": "port without host"
+    },
+    {
+      "input": "https://example.com:/a.png",
+      "expected": null,
+      "note": "empty port"
+    },
+    {
+      "input": "https://example.com:65536/",
+      "expected": null,
+      "note": "port out of range"
+    },
+    {
+      "input": "https://example.com:8080:90/",
+      "expected": null,
+      "note": "two ports"
+    },
+    {
+      "input": "https://[::1/",
+      "expected": null,
+      "note": "unclosed IPv6 literal"
+    },
+    {
+      "input": "https://[fe80::1%25eth0]/",
+      "expected": null,
+      "note": "IPv6 zone id"
+    },
+    {
+      "input": "https://.example.com/",
+      "expected": null,
+      "note": "empty first label"
+    },
+    {
+      "input": "https://exa..mple.com/",
+      "expected": null,
+      "note": "empty label"
+    },
+    {
+      "input": "https://example.com./",
+      "expected": null,
+      "note": "trailing dot"
+    },
+    {
+      "input": "https://good.example@evil.example/a.png",
+      "expected": null,
+      "note": "user info"
+    },
+    {
+      "input": "https://user:pass@example.com/",
+      "expected": null,
+      "note": "user and password"
+    },
+    {
+      "input": "https://@evil.example/",
+      "expected": null,
+      "note": "empty user info"
+    },
+    {
+      "input": "https://exa%41mple.com/",
+      "expected": null,
+      "note": "percent-encoding in the host"
+    },
+    {
+      "input": "https://ex*ample.com/",
+      "expected": null,
+      "note": "* in the host"
+    },
+    {
+      "input": "https://exa{mple.com/",
+      "expected": null,
+      "note": "{ in the host"
+    },
+    {
+      "input": "https://exa'mple.com/",
+      "expected": null,
+      "note": "' in the host"
+    },
+    {
+      "input": "https://exa+mple.com/",
+      "expected": null,
+      "note": "+ in the host"
+    },
+    {
+      "input": "https://exa\u3002mple.com/",
+      "expected": null,
+      "note": "ideographic full stop in the host"
+    },
+    {
+      "input": "https://\u2488.example/",
+      "expected": null,
+      "note": "digit-full-stop symbol in the host"
+    },
+    {
+      "input": "https://𝐞xample.com/",
+      "expected": null,
+      "note": "astral letter in the host"
+    },
+    {
+      "input": "https://مثال.example/",
+      "expected": null,
+      "note": "right-to-left (Arabic) host: use the xn-- form"
+    },
+    {
+      "input": "https://דוגמה.example/",
+      "expected": null,
+      "note": "right-to-left (Hebrew) host: use the xn-- form"
+    },
+    {
+      "input": "https://exa٠.com/",
+      "expected": null,
+      "note": "Arabic-Indic digit in the host"
+    },
+    {
+      "input": "https://vi\u1ec7tnam.example/",
+      "expected": null,
+      "note": "IDN host (Vietnamese): use the xn-- form"
+    },
+    {
+      "input": "https://b\u00fccher-.example/",
+      "expected": null,
+      "note": "IDN label ending in a hyphen (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\u1c8a.example/",
+      "expected": null,
+      "note": "Unicode 16 letter U+1C8A in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\ua7cb.example/",
+      "expected": null,
+      "note": "Unicode 16 letter U+A7CB in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\u0cf3.example/",
+      "expected": null,
+      "note": "Unicode 15 letter U+0CF3 in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://a\u0ece.example/",
+      "expected": null,
+      "note": "Unicode 15 mark U+0ECE in the host (JS and C# disagree)"
+    },
+    {
+      "input": "https://\u115f.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+115F as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\u3164.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+3164 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\uffa0.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+FFA0 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\u17b4.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+17B4 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\u180b.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+180B as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://\ufe00.example/",
+      "expected": null,
+      "note": "IDNA-ignored U+FE00 as a label (JS reads the host as .example)"
+    },
+    {
+      "input": "https://a.\uff11\uff12\uff13/",
+      "expected": null,
+      "note": "fullwidth digits as the last label"
+    },
+    {
+      "input": "https://\uff10\uff58\uff17\uff46.\uff11/",
+      "expected": null,
+      "note": "fullwidth 0x7f.1: would resolve to 127.0.0.1"
+    },
+    {
+      "input": "https://999.1.1.1/",
+      "expected": null,
+      "note": "IPv4 part over 255"
+    },
+    {
+      "input": "https://1.2.3.4.5/",
+      "expected": null,
+      "note": "five numeric parts"
+    },
+    {
+      "input": "https://0x7f.1/",
+      "expected": null,
+      "note": "hex and short IPv4 form"
+    },
+    {
+      "input": "https://010.0.0.1/",
+      "expected": null,
+      "note": "IPv4 part with a leading zero"
+    },
+    {
+      "input": "https://example.123/",
+      "expected": null,
+      "note": "numeric last label that is not an IPv4 address"
+    },
+    {
+      "input": "javascript:alert(1)",
+      "expected": null,
+      "note": "javascript:"
+    },
+    {
+      "input": "JavaScript:alert(1)",
+      "expected": null,
+      "note": "javascript: mixed case"
+    },
+    {
+      "input": "JAVASCRIPT:alert(1)",
+      "expected": null,
+      "note": "javascript: upper case"
+    },
+    {
+      "input": "\u0000javascript:alert(1)",
+      "expected": null,
+      "note": "javascript: after a NUL (trimmed, still rejected)"
+    },
+    {
+      "input": "\tjavascript:alert(1)",
+      "expected": null,
+      "note": "javascript: after a TAB"
+    },
+    {
+      "input": " javascript:alert(1)",
+      "expected": null,
+      "note": "javascript: after a space"
+    },
+    {
+      "input": "java\tscript:alert(1)",
+      "expected": null,
+      "note": "javascript: with a TAB inside"
+    },
+    {
+      "input": "data:image/png;base64,iVBORw0KGgo=",
+      "expected": null,
+      "note": "data:"
+    },
+    {
+      "input": "DATA:image/svg+xml,<svg/>",
+      "expected": null,
+      "note": "data: upper case"
+    },
+    {
+      "input": "blob:https://example.com/0f6d",
+      "expected": null,
+      "note": "blob:"
+    },
+    {
+      "input": "ftp://example.com/a.png",
+      "expected": null,
+      "note": "ftp:"
+    },
+    {
+      "input": "file:///etc/passwd",
+      "expected": null,
+      "note": "file: with an empty host"
+    },
+    {
+      "input": "file://server/share/a.png",
+      "expected": null,
+      "note": "file:"
+    },
+    {
+      "input": "sms:+84123456",
+      "expected": null,
+      "note": "sms:"
+    },
+    {
+      "input": "xmpp:a@b.example",
+      "expected": null,
+      "note": "xmpp:"
+    },
+    {
+      "input": "httpx://example.com/",
+      "expected": null,
+      "note": "unknown scheme starting with http"
+    },
+    {
+      "input": "img/a.png",
+      "expected": null,
+      "note": "relative path"
+    },
+    {
+      "input": "example.com",
+      "expected": null,
+      "note": "bare host name"
+    },
+    {
+      "input": "./a.png",
+      "expected": null,
+      "note": "dot-relative path"
+    },
+    {
+      "input": "../a.png",
+      "expected": null,
+      "note": "parent-relative path"
+    },
+    {
+      "input": "#x",
+      "expected": null,
+      "note": "fragment only"
+    },
+    {
+      "input": "?x",
+      "expected": null,
+      "note": "query only"
+    },
+    {
+      "input": "",
+      "expected": null,
+      "note": "empty"
+    },
+    {
+      "input": "   ",
+      "expected": null,
+      "note": "spaces only"
+    },
+    {
+      "input": "\t\n",
+      "expected": null,
+      "note": "TAB and LF only"
+    },
+    {
+      "input": null,
+      "expected": null,
+      "note": "null"
+    },
+    {
+      "input": "mailto:a@b.example",
+      "expected": "mailto:a@b.example",
+      "note": "mailto:"
+    },
+    {
+      "input": "tel:+84123456",
+      "expected": "tel:+84123456",
+      "note": "tel:"
+    },
+    {
+      "input": "MAILTO:a@b.example",
+      "expected": "MAILTO:a@b.example",
+      "note": "mailto: upper case"
+    },
+    {
+      "input": "Tel:+84123456",
+      "expected": "Tel:+84123456",
+      "note": "tel: mixed case"
+    },
+    {
+      "input": "mailto:a@b.example?subject=Hi",
+      "expected": "mailto:a@b.example?subject=Hi",
+      "note": "mailto: with a query"
+    },
+    {
+      "input": " mailto:a@b.example ",
+      "expected": "mailto:a@b.example",
+      "note": "mailto: trimmed"
+    },
+    {
+      "input": "mailto:",
+      "expected": null,
+      "note": "mailto: with nothing after it"
+    },
+    {
+      "input": "tel:",
+      "expected": null,
+      "note": "tel: with nothing after it"
+    },
+    {
+      "input": "mailto: a@b.example",
+      "expected": null,
+      "note": "mailto: with a space after the colon"
+    },
+    {
+      "input": "mailto:a b@example.com",
+      "expected": null,
+      "note": "mailto: with a space inside"
+    },
+    {
+      "input": "tel:+84 123 456",
+      "expected": null,
+      "note": "tel: with spaces"
+    },
+    {
+      "input": "mailto",
+      "expected": null,
+      "note": "mailto without a colon"
+    },
+    {
+      "input": "callto:+84123456",
+      "expected": null,
+      "note": "callto:"
+    }
+  ]
+}

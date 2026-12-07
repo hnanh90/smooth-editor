@@ -1,0 +1,20 @@
+{
+  "$comment": "Single source of the value lists shared by the JS core and C#. Edit here, then run `npm run gen` (C#: src/SmoothEditor/Generated/SmoothEnums.g.cs). JS reads this file through src/enums.js. Append new blocks at the END of `blocks`: the position is the SmoothBlocks flag bit.",
+  "blocks": ["badge", "callout", "steps", "imageGrid", "slider", "table", "media"],
+  "variants": {
+    "Neutral": "neutral",
+    "Note": "note",
+    "Info": "info",
+    "Success": "success",
+    "Warning": "warning",
+    "Danger": "danger",
+    "Accent": "accent"
+  },
+  "badgeVariants": ["neutral", "info", "success", "warning", "danger", "accent"],
+  "calloutVariants": ["info", "success", "warning", "danger", "note"],
+  "sliderRatios": ["16/9", "4/3", "3/2", "1/1"],
+  "mediaSides": { "Left": "left", "Right": "right" },
+  "mediaSizes": { "Small": "sm", "Medium": "md", "Large": "lg" },
+  "imageWidths": [100, 75, 50, 25],
+  "imageAligns": { "Left": "left", "Center": "center", "Right": "right" }
+}

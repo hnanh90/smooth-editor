@@ -1,0 +1,13 @@
+bin/
+obj/
+artifacts/
+.vs/
+.vscode/
+*.user
+node_modules/
+samples/**/wwwroot/uploads/
+.claude/
+docs/plans/
+packages/*/dist/
+samples/web/*/dist/
+samples/web/angular/.angular/

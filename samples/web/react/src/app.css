@@ -1,0 +1,20 @@
+/* Page styles of the React sample (the editor's own styles come from smooth-editor-js/styles). */
+body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; background: #f6f8fa; }
+.page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+.page h1 { margin: 0 0 8px; font-size: 24px; }
+.intro { margin: 0 0 16px; font-size: 14px; color: #59636e; }
+.controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+.controls label { display: inline-flex; gap: 6px; align-items: center; }
+.controls select, .actions button { height: 32px; font: inherit; }
+.card { margin: 0; padding: 16px; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; }
+.actions { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 12px; }
+.status { font-size: 14px; color: #59636e; }
+.label { margin: 24px 0 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #59636e; }
+.output { margin: 8px 0 0; padding: 12px; max-height: 240px; overflow: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px;
+          font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+
+/* The adopted toolbar's editor: the wrapper is the frame's host (.se-editor__host: padding, min-height); the mount
+   element and the editing surface fill that height, and the reserve box drawn before the editor starts (meant for
+   the built-in frame) has no border or toolbar height of its own here. */
+.custom-editor .se-editor-root__mount,
+.custom-editor .se-editor-root__mount:empty { min-height: inherit; border: 0; background: none; }

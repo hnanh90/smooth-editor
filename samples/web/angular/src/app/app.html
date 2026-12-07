@@ -1,0 +1,103 @@
+<main class="page">
+  <h1>SmoothEditor, Angular</h1>
+  <p class="intro">
+    <code>&lt;smooth-editor&gt;</code> with <code>formControlName</code> and <code>[(ngModel)]</code> through a
+    ControlValueAccessor directive (<code>src/app/smooth-editor-value-accessor.ts</code>). Standalone components,
+    zoneless.
+  </p>
+
+  <div class="controls">
+    <label>
+      Language
+      <select [(ngModel)]="lang">
+        <option value="en">English</option>
+        <option value="vi">Tiếng Việt</option>
+      </select>
+    </label>
+    <label>
+      Theme
+      <select [(ngModel)]="themeName">
+        <option value="default">Default</option>
+        <option value="coffee">Coffee</option>
+      </select>
+    </label>
+    <label>
+      Upload
+      <select [(ngModel)]="uploadMode">
+        <option value="off">Off</option>
+        <option value="mock">Mock</option>
+        <option value="fail">Mock that fails</option>
+      </select>
+    </label>
+    <label><input type="checkbox" [(ngModel)]="readOnly"> Read-only</label>
+  </div>
+
+  <h2 class="label">Reactive form</h2>
+  <form class="card" [formGroup]="form">
+    <label class="field">Title <input formControlName="title"></label>
+    <label class="field" for="body">Body</label>
+    <!-- Objects and functions are property bindings: [theme], [uploadImage] (and [labels]). -->
+    <smooth-editor
+      id="body"
+      formControlName="body"
+      min-height="240px"
+      [locale]="lang()"
+      [readOnly]="readOnly()"
+      [placeholder]="placeholder()"
+      [theme]="theme()"
+      [uploadImage]="upload()"
+      (change)="draftSaved($event)"
+    ></smooth-editor>
+    <label class="field" for="summary">Summary (updateOn: 'blur')</label>
+    <smooth-editor
+      id="summary"
+      formControlName="summary"
+      min-height="120px"
+      blocks=""
+      [locale]="lang()"
+      [readOnly]="readOnly()"
+      [theme]="theme()"
+    ></smooth-editor>
+    <div class="actions">
+      <!-- form.reset(), not a native type="reset" button: see the README. -->
+      <button type="button" (click)="toggleBody()">{{ form.controls.body.disabled ? 'Enable body' : 'Disable body' }}</button>
+      <button type="button" (click)="setBody()">Set body</button>
+      <button type="button" (click)="form.reset()">Reset</button>
+      <span class="status" role="status">{{ saved() }}</span>
+    </div>
+    <table class="state">
+      <thead>
+        <tr><th>Control</th><th>Characters</th><th>Dirty</th><th>Touched</th><th>Disabled</th></tr>
+      </thead>
+      <tbody>
+        @for (row of controls; track row[0]) {
+          <tr>
+            <td>{{ row[0] }}</td>
+            <td>{{ row[1].value.length }}</td>
+            <td>{{ row[1].dirty }}</td>
+            <td>{{ row[1].touched }}</td>
+            <td>{{ row[1].disabled }}</td>
+          </tr>
+        }
+      </tbody>
+    </table>
+  </form>
+  <h2 class="label">form.value (a disabled control is left out)</h2>
+  <pre class="output">{{ form.value | json }}</pre>
+
+  <h2 class="label">Template-driven: [(ngModel)]</h2>
+  <form class="card" #notesForm="ngForm">
+    <smooth-editor
+      name="notes"
+      [(ngModel)]="notes"
+      #notesModel="ngModel"
+      min-height="160px"
+      [locale]="lang()"
+      [readOnly]="readOnly()"
+      [theme]="theme()"
+      [uploadImage]="upload()"
+    ></smooth-editor>
+    <p class="status">Dirty: {{ notesModel.dirty }}, touched: {{ notesModel.touched }}</p>
+  </form>
+  <pre class="output">{{ notes() }}</pre>
+</main>

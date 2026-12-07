@@ -1,0 +1,270 @@
+<!doctype html>
+<!--
+  SmoothEditor as a Web Component: <smooth-editor> inside a plain <form>, from the standalone build.
+  ES modules do not load from file://, so serve the repository over HTTP:
+    npm run build && npm run serve   (at the repository root) → http://localhost:5181/samples/web/vanilla/element.html
+  Add ?lang=vi to the address to start in Vietnamese: the page sets <html lang="vi">, which the summary editor (no
+  locale attribute) follows, and the page script switches the body editor too. The createEditor() sample is
+  index.html.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmoothEditor, Web Component sample</title>
+  <script>
+    // Before the element script runs: <html lang> from ?lang=vi, so editors without a locale attribute follow it.
+    if (new URLSearchParams(location.search).get('lang') === 'vi') document.documentElement.lang = 'vi';
+  </script>
+  <link rel="stylesheet" href="../../../packages/core/dist/styles/smooth-content.css">
+  <link rel="stylesheet" href="../../../packages/core/dist/styles/smooth-editor.css">
+  <script type="module" src="../../../packages/core/dist/standalone/element.js"></script>
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; background: #f6f8fa; }
+    .page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    .page h1 { margin: 0 0 8px; font-size: 24px; }
+    .intro { margin: 0 0 16px; font-size: 14px; color: #59636e; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+    .controls label { display: inline-flex; gap: 6px; align-items: center; }
+    .controls select, .controls button, .actions button { height: 32px; font: inherit; }
+    .status { font-size: 14px; color: #59636e; }
+    fieldset { margin: 0; padding: 16px; border: 1px solid #d0d7de; border-radius: 8px; background: #fff; }
+    .field { display: block; margin: 0 0 12px; font-size: 14px; font-weight: 600; }
+    .field input { display: block; width: 100%; box-sizing: border-box; height: 32px; margin-top: 4px; font: inherit; font-weight: normal; }
+    .slot { min-height: 40px; margin: 0 0 12px; }
+    .slot:empty { border: 1px dashed #d0d7de; border-radius: 8px; }
+    .slot:empty::before { content: "Empty slot: Move puts the editor here"; display: block; padding: 10px; font-size: 13px; color: #59636e; }
+    .actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 12px; }
+    .label { margin: 24px 0 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #59636e; }
+    .output { margin: 0; padding: 12px; max-height: 320px; overflow: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px;
+              font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+    .log { margin: 0; padding: 12px 12px 12px 36px; max-height: 240px; overflow: auto; background: #fff; border: 1px solid #d0d7de;
+           border-radius: 8px; font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>SmoothEditor, Web Component</h1>
+    <p class="intro">
+      <code>&lt;smooth-editor&gt;</code> posts its HTML with the form, under its <code>name</code>.
+      Ctrl/Cmd+S submits while you type. The <a href="index.html">createEditor() sample</a> shows the JavaScript API.
+    </p>
+
+    <div class="controls">
+      <label>
+        Language
+        <select id="language">
+          <option value="en">English</option>
+          <option value="vi">Tiếng Việt</option>
+        </select>
+      </label>
+      <label>
+        Output
+        <select id="mode">
+          <option value="classes">Classes</option>
+          <option value="inline">Inline styles</option>
+        </select>
+      </label>
+      <label>
+        Theme
+        <select id="theme">
+          <option value="default">Default</option>
+          <option value="coffee">Coffee</option>
+        </select>
+      </label>
+      <label>
+        Upload
+        <select id="upload">
+          <option value="off">Off</option>
+          <option value="mock" selected>Mock</option>
+          <option value="fail">Mock that fails</option>
+        </select>
+      </label>
+      <label>
+        Max upload
+        <select id="max-upload">
+          <option value="10485760">10 MB</option>
+          <option value="102400">100 KB</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="readonly"> Read-only</label>
+      <label><input type="checkbox" id="disable-fieldset"> Disable fieldset</label>
+      <span class="status" id="status" role="status"></span>
+    </div>
+
+    <form id="form">
+      <fieldset id="fields">
+        <label class="field">Title <input name="title" value="A short note"></label>
+
+        <label class="field" for="editor">Body</label>
+        <div class="slot" id="slot-a">
+          <smooth-editor id="editor" name="body" locale="en" min-height="240px" placeholder="Start writing…"
+                         value="&lt;h2&gt;A note&lt;/h2&gt;&lt;p&gt;Edit me, then submit or reset the form.&lt;/p&gt;"></smooth-editor>
+        </div>
+        <div class="slot" id="slot-b"></div>
+
+        <label class="field" for="summary">Summary</label>
+        <smooth-editor id="summary" name="summary" blocks="" min-height="60" placeholder="One or two sentences"
+                       value="&lt;p&gt;A second editor, posted as &lt;em&gt;summary&lt;/em&gt;.&lt;/p&gt;"></smooth-editor>
+      </fieldset>
+
+      <div class="actions">
+        <button type="submit">Submit</button>
+        <button type="reset">Reset</button>
+        <button type="button" id="move">Move the body editor</button>
+        <button type="button" id="remove">Remove it for 1 s</button>
+      </div>
+    </form>
+
+    <h2 class="label">Posted (what the browser would send)</h2>
+    <pre class="output" id="posted">Press Submit.</pre>
+
+    <h2 class="label" id="log-label">Events</h2>
+    <ol class="log" id="log"></ol>
+  </main>
+
+  <script type="module">
+    // The element script (in <head>) registers <smooth-editor>; this page only sets attributes and properties.
+    const IMAGES = '/samples/web/vanilla/images/';
+    const SAMPLE_IMAGES = ['cup.svg', 'farm.svg', 'light.svg'].map((name) => IMAGES + name);
+    const PLACEHOLDER = { en: 'Start writing…', vi: 'Bắt đầu viết…' };
+
+    // The same partial theme as index.html.
+    const THEMES = {
+      default: null,
+      coffee: {
+        text: '#2b1d14',
+        muted: '#6b5a4e',
+        border: '#e4d8cb',
+        accent: '#8a4b20',
+        radius: '6px',
+        font: "Georgia, 'Times New Roman', serif",
+        variants: {
+          info: { bg: '#f1e9df', fg: '#5a3a1e', border: '#e0cfbb' },
+          success: { bg: '#e7efe1', fg: '#2c4a34', border: '#c8d9bd' },
+        },
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const form = $('form');
+    const editor = $('editor');
+    const editors = () => [...document.querySelectorAll('smooth-editor')];
+    const status = $('status');
+
+    // Mock upload (copied from index.html): the page cannot store files, so it returns one of the sample images
+    // after a short wait. The signal aborts when the dialog closes or the editor is torn down.
+    let uploads = 0;
+    async function mockUpload(file, { signal }) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, 800);
+        signal.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        });
+      });
+      if ($('upload').value === 'fail') return null;
+      return SAMPLE_IMAGES[uploads++ % SAMPLE_IMAGES.length];
+    }
+
+    const applyUpload = () => {
+      for (const el of editors()) el.uploadImage = $('upload').value === 'off' ? null : mockUpload;
+    };
+    const applyMaxUpload = () => {
+      for (const el of editors()) el.maxUploadBytes = Number($('max-upload').value);
+    };
+    applyUpload();
+    applyMaxUpload();
+
+    // --- Controls ---
+
+    /** The page language, the locale of `targets` and the body editor's placeholder. */
+    function applyLanguage(code, targets) {
+      $('language').value = code;
+      document.documentElement.lang = code;
+      for (const el of targets) el.locale = code;
+      editor.placeholder = PLACEHOLDER[code];
+    }
+    $('language').addEventListener('change', (e) => applyLanguage(e.target.value, editors()));
+    // ?lang=vi: the body editor (locale="en" in the markup) switches too; the summary keeps following <html lang>.
+    if (document.documentElement.lang === 'vi') applyLanguage('vi', [editor]);
+    $('mode').addEventListener('change', (e) => {
+      for (const el of editors()) el.outputMode = e.target.value;
+    });
+    $('theme').addEventListener('change', (e) => {
+      for (const el of editors()) el.theme = THEMES[e.target.value];
+    });
+    $('upload').addEventListener('change', applyUpload);
+    $('max-upload').addEventListener('change', applyMaxUpload);
+    $('readonly').addEventListener('change', (e) => {
+      editor.readOnly = e.target.checked;
+    });
+    $('disable-fieldset').addEventListener('change', (e) => {
+      $('fields').disabled = e.target.checked;
+    });
+
+    // --- The form ---
+
+    form.addEventListener('submit', (e) => {
+      e.preventDefault(); // the sample server accepts GET and HEAD only: show what would be posted
+      const lines = [...new FormData(form)].map(([name, value]) => `${name} = ${value === '' ? '(empty)' : value}`);
+      $('posted').textContent = lines.join('\n\n') || '(nothing)';
+      status.textContent = `Submitted at ${new Date().toLocaleTimeString()}`;
+    });
+    form.addEventListener('reset', () => {
+      status.textContent = 'Form reset';
+    });
+    form.addEventListener('keydown', (e) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault();
+        form.requestSubmit();
+      }
+    });
+
+    // --- Move and remove ---
+
+    $('move').addEventListener('click', () => {
+      const target = editor.parentElement === $('slot-a') ? $('slot-b') : $('slot-a');
+      // Element.moveBefore (Chrome 133+) moves without a disconnect; append() is a disconnect and connect in one step.
+      if (typeof target.moveBefore === 'function') target.moveBefore(editor, null);
+      else target.append(editor);
+      status.textContent = `Moved with ${typeof target.moveBefore === 'function' ? 'moveBefore()' : 'append()'}`;
+    });
+    $('remove').addEventListener('click', (e) => {
+      const button = e.currentTarget;
+      const parent = editor.parentElement;
+      button.disabled = true;
+      editor.remove();
+      status.textContent = 'Removed: the editor is torn down';
+      setTimeout(() => {
+        parent.append(editor);
+        button.disabled = false;
+        status.textContent = 'Added back: the editor is rebuilt with the same content';
+      }, 1000);
+    });
+
+    // --- Event log ---
+
+    const log = $('log');
+    let leaked = 0;
+    function note(text) {
+      const item = document.createElement('li');
+      item.textContent = `${new Date().toLocaleTimeString()} ${text}`;
+      log.prepend(item);
+      while (log.children.length > 30) log.lastElementChild.remove();
+    }
+    for (const type of ['input', 'change']) {
+      for (const el of editors()) el.addEventListener(type, (e) => note(`${el.id}: ${type}, detail.html ${e.detail.html.length} characters`));
+      // Native events from inside an editor stop at the element: this counter should stay at 0.
+      form.addEventListener(type, (e) => {
+        const host = e.target.closest?.('smooth-editor');
+        if (host && host !== e.target) {
+          leaked++;
+          $('log-label').textContent = `Events (inner native events that reached the form: ${leaked})`;
+        }
+      });
+    }
+    $('log-label').textContent = `Events (inner native events that reached the form: ${leaked})`;
+  </script>
+</body>
+</html>

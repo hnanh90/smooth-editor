@@ -1,0 +1,116 @@
+@page "/"
+@rendermode InteractiveServer
+@inject IWebHostEnvironment Env
+
+<PageTitle>SmoothEditor demo</PageTitle>
+
+<main class="demo">
+    <header class="demo__head">
+        <h1>SmoothEditor</h1>
+        <div class="demo__controls">
+            <label>
+                Output
+                <select @bind="_mode">
+                    <option value="@SmoothOutputMode.Classes">Classes</option>
+                    <option value="@SmoothOutputMode.Inline">Inline styles</option>
+                </select>
+            </label>
+            <label>
+                Language
+                <select @bind="_language">
+                    <option value="vi">Tiếng Việt</option>
+                    <option value="en">English</option>
+                </select>
+            </label>
+            <label>
+                Theme
+                <select @bind="_themeName">
+                    <option value="default">Default</option>
+                    <option value="coffee">Coffee</option>
+                </select>
+            </label>
+            <label><input type="checkbox" @bind="_readOnly" /> Read-only</label>
+            <button type="button" @onclick="ResetAsync">Reset sample</button>
+        </div>
+    </header>
+
+    <section class="demo__grid">
+        <div>
+            <h2 class="demo__label">Editor</h2>
+            <SmoothEditor @ref="_editor"
+                          @bind-Value="_html"
+                          OutputMode="_mode"
+                          Theme="CurrentTheme"
+                          Labels="@(_vietnamese ? SmoothEditorLabels.Vietnamese : SmoothEditorLabels.English)"
+                          Placeholder="@(_vietnamese ? "Bắt đầu viết…" : "Start writing…")"
+                          ReadOnly="_readOnly"
+                          OnUploadImage="UploadAsync"
+                          MaxUploadBytes="MaxUploadBytes"
+                          MinHeight="420px" />
+        </div>
+        <div>
+            <h2 class="demo__label">Preview (SmoothContent)</h2>
+            <div class="demo__preview">
+                <SmoothContent Html="@_html" Theme="CurrentTheme" />
+            </div>
+        </div>
+    </section>
+
+    <section>
+        <h2 class="demo__label">HTML (@(_html?.Length ?? 0) characters)</h2>
+        <pre class="demo__html">@_html</pre>
+    </section>
+</main>
+
+@code {
+    private SmoothEditor? _editor;
+    private string? _html = SampleContent.Html;
+    private SmoothOutputMode _mode = SmoothOutputMode.Classes;
+    private string _language = "vi";
+    private bool _vietnamese => _language == "vi";
+    private string _themeName = "default";
+    private bool _readOnly;
+
+    // Large phone photos pass this check, then the browser resizes them (UploadAsync) before they are sent.
+    private const long MaxUploadBytes = 20 * 1024 * 1024;
+
+    private static readonly SmoothTheme Coffee = new()
+    {
+        Text = "#2b1d14",
+        Muted = "#6b5a4e",
+        Border = "#e4d8cb",
+        Accent = "#8a4b20",
+        Radius = "6px",
+        Font = "Georgia, 'Times New Roman', serif",
+        Variants = new()
+        {
+            ["success"] = new() { Bg = "#e7efe1", Fg = "#2c4a34", Border = "#c8d9bd" },
+            ["accent"] = new() { Bg = "#f4e6d4", Fg = "#6b1313", Border = "#e5cba9" },
+        },
+    };
+
+    private SmoothTheme? CurrentTheme => _themeName == "coffee" ? Coffee : null;
+
+    private Task ResetAsync()
+    {
+        _html = SampleContent.Html;
+        return Task.CompletedTask;
+    }
+
+    // Demo only: writes into wwwroot/uploads. A real app should validate the file type,
+    // generate its own file names and store files outside the web root or in blob storage.
+    private async Task<string?> UploadAsync(IBrowserFile file)
+    {
+        var ext = Path.GetExtension(file.Name).ToLowerInvariant();
+        if (ext is not (".jpg" or ".jpeg" or ".png" or ".webp" or ".gif")) return null;
+        // Resize large photos in the browser before they are sent. GIFs keep their animation, so they are not resized.
+        if (ext is ".jpg" or ".jpeg" or ".png" or ".webp")
+            file = await file.RequestImageFileAsync(file.ContentType, 1600, 1600);
+        var dir = Path.Combine(Env.WebRootPath, "uploads");
+        Directory.CreateDirectory(dir);
+        var name = $"{Guid.NewGuid():N}{ext}";
+        await using var target = File.Create(Path.Combine(dir, name));
+        await file.OpenReadStream(MaxUploadBytes).CopyToAsync(target);
+        return $"/uploads/{name}";
+    }
+}

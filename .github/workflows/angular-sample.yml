@@ -1,0 +1,66 @@
+name: Angular sample
+
+# The Angular sample (samples/web/angular) has its own lockfile and is not an npm workspace, so ci.yml never installs
+# its toolchain. This workflow builds it by hand (Actions → Run workflow) or when a pull request touches the sample or
+# what its build reads from the core: the element and its entry, the types, the exports map, the build script (which
+# writes dist/types) and the stylesheets.
+on:
+  workflow_dispatch:
+  pull_request:
+    paths:
+      - samples/web/angular/**
+      - packages/core/src/element.js
+      - packages/core/src/element-auto.js
+      - packages/core/types/**
+      - packages/core/package.json
+      - packages/core/build.mjs
+      - packages/core/styles/**
+      - .github/workflows/angular-sample.yml
+
+# A new push cancels the older run on the same branch or pull request.
+concurrency:
+  group: angular-sample-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  NG_CLI_ANALYTICS: 'false'
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            samples/web/angular/package-lock.json
+
+      # The sample imports smooth-editor-js from the root's node_modules (the workspace link to packages/core/dist).
+      - name: npm ci (repository root)
+        run: |
+          node --version
+          npm --version
+          npm ci --no-audit --no-fund
+
+      - name: Build the editor core
+        run: npm run build
+
+      # No install scripts (also set in samples/web/angular/.npmrc): the native ones of lmdb, msgpackr-extract and
+      # @parcel/watcher are not needed, and the CLI cache is off in angular.json.
+      - name: npm ci (Angular sample)
+        run: npm --prefix samples/web/angular ci --no-audit --no-fund --ignore-scripts
+
+      # ng build: compiles the templates with strictTemplates against the core's declarations.
+      - name: Build the Angular sample
+        run: npm --prefix samples/web/angular run build

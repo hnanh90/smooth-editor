@@ -1,0 +1,26 @@
+{
+  "name": "smooth-editor-sample-react",
+  "private": true,
+  "version": "0.2.0",
+  "description": "SmoothEditor React sample: <SmoothEditor> from smooth-editor-react, with a React toolbar and a React Link dialog",
+  "type": "module",
+  "scripts": {
+    "dev": "vite",
+    "build": "tsc --noEmit && vite build",
+    "preview": "vite preview"
+  },
+  "dependencies": {
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "smooth-editor-js": "0.2.0",
+    "smooth-editor-react": "0.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "@types/react-dom": "19.3.0",
+    "@vitejs/plugin-react": "6.3.1",
+    "typescript": "6.0.3",
+    "vite": "8.4.1"
+  },
+  "license": "Apache-2.0"
+}

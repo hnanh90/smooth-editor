@@ -1,0 +1,65 @@
+{
+  "rule": "SmoothTheme.ToCssVariables() (C#) and themeToCssVariables() (JS) turn a PARTIAL theme (no defaults merged) into `--se-name:value;` pairs, concatenated without spaces, or ''. Order: text, muted, border, border-strong, surface, surface-alt, accent, radius, font, mono-font, gap, then each variant in key order with -bg, -fg, -border. A value is skipped when it is null, empty or whitespace only (C# char.IsWhiteSpace) or when it contains ; { } < > \\ . A variant is skipped when its name does not match [a-z0-9-]+ or its colours are null. Values here are strings or null only (System.Text.Json reads them into SmoothTheme); variant names are never integer-like (JS would reorder them).",
+  "vectors": [
+    { "note": "empty theme", "theme": {}, "expected": "" },
+    {
+      "note": "every key",
+      "theme": {
+        "text": "#111",
+        "muted": "#222",
+        "border": "#333",
+        "borderStrong": "#444",
+        "surface": "#fff",
+        "surfaceAlt": "#eee",
+        "accent": "#e11d48",
+        "radius": "8px",
+        "font": "Inter, sans-serif",
+        "monoFont": "monospace",
+        "gap": "4px",
+        "variants": { "info": { "bg": "#e0f0ff", "fg": "#003366", "border": "#99c2ff" } }
+      },
+      "expected": "--se-text:#111;--se-muted:#222;--se-border:#333;--se-border-strong:#444;--se-surface:#fff;--se-surface-alt:#eee;--se-accent:#e11d48;--se-radius:8px;--se-font:Inter, sans-serif;--se-mono-font:monospace;--se-gap:4px;--se-info-bg:#e0f0ff;--se-info-fg:#003366;--se-info-border:#99c2ff;"
+    },
+    {
+      "note": "the output order is fixed, whatever the key order",
+      "theme": { "gap": "2px", "accent": "red", "text": "#000" },
+      "expected": "--se-text:#000;--se-accent:red;--se-gap:2px;"
+    },
+    {
+      "note": "variants keep their key order; missing colours are left out",
+      "theme": { "variants": { "warning": { "fg": "#a00" }, "brand-2": { "bg": "#0f0", "border": "#060" }, "info": { "bg": "#00f" } } },
+      "expected": "--se-warning-fg:#a00;--se-brand-2-bg:#0f0;--se-brand-2-border:#060;--se-info-bg:#00f;"
+    },
+    {
+      "note": "unsafe values and names are skipped",
+      "theme": {
+        "accent": "red; x",
+        "radius": "   ",
+        "muted": "\u0085",
+        "variants": { "Info": { "bg": "#000" }, "x_y": { "bg": "#000" }, "brand": { "bg": "#f0f", "fg": null }, "warning": null }
+      },
+      "expected": "--se-brand-bg:#f0f;"
+    },
+    {
+      "note": "each forbidden character, null, empty and Unicode whitespace",
+      "theme": {
+        "text": "a{b",
+        "muted": "a}b",
+        "border": "a<b",
+        "borderStrong": "a>b",
+        "surface": "a\\b",
+        "surfaceAlt": "",
+        "accent": null,
+        "radius": "　 ",
+        "font": "\t\n",
+        "gap": "1px"
+      },
+      "expected": "--se-gap:1px;"
+    },
+    {
+      "note": "values are not trimmed; U+FEFF is not whitespace for C# char.IsWhiteSpace",
+      "theme": { "text": " #fff ", "muted": "﻿" },
+      "expected": "--se-text: #fff ;--se-muted:﻿;"
+    }
+  ]
+}

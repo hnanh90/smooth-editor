@@ -1,0 +1,18 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <!-- Checks SmoothContentPolicy against the shared URL vectors in packages/core/spec/url-vectors.json,
+       and SmoothTheme.ToCssVariables() against packages/core/spec/theme-vectors.json.
+       Run "dotnet run" on this project; exit code 0 means all checks passed. -->
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <TargetFramework>net10.0</TargetFramework>
+    <Nullable>enable</Nullable>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <ProjectReference Include="..\..\src\SmoothEditor\SmoothEditor.csproj" />
+  </ItemGroup>
+
+</Project>

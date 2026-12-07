@@ -1,0 +1,33 @@
+# LF everywhere, in the repository and in the working tree, whatever core.autocrlf says.
+# The committed bundles are compared byte for byte by the CI drift check, so line endings must not move.
+* text=auto eol=lf
+
+# Windows-only scripts keep CRLF.
+*.cmd text eol=crlf
+*.bat text eol=crlf
+
+# Binary files: never convert, never diff as text.
+*.png binary
+*.jpg binary
+*.jpeg binary
+*.gif binary
+*.ico binary
+*.webp binary
+*.avif binary
+*.woff binary
+*.woff2 binary
+*.ttf binary
+*.otf binary
+*.eot binary
+*.pdf binary
+*.zip binary
+*.nupkg binary
+*.snk binary
+*.dll binary
+
+# Build outputs: collapsed in GitHub diffs and left out of language stats.
+src/SmoothEditor/wwwroot/smooth-editor.js linguist-generated=true
+src/SmoothEditor/wwwroot/smooth-content.js linguist-generated=true
+src/SmoothEditor/wwwroot/*.css linguist-generated=true
+src/SmoothEditor/Generated/*.g.cs linguist-generated=true
+package-lock.json linguist-generated=true

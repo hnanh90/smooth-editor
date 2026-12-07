@@ -1,0 +1,13 @@
+@* Displays SmoothEditor HTML. Works in any render mode, including static SSR.
+   Html must already be sanitized on the server (see SmoothContentPolicy / README). *@
+
+<div class="se-content @Class" style="@Theme?.ToCssVariables()" @attributes="AdditionalAttributes">@((MarkupString)(Html ?? ""))</div>
+
+@code {
+    /// <summary>Sanitized HTML produced by <see cref="SmoothEditor"/>.</summary>
+    [Parameter] public string? Html { get; set; }
+
+    [Parameter] public SmoothTheme? Theme { get; set; }
+    [Parameter] public string? Class { get; set; }
+    [Parameter(CaptureUnmatchedValues = true)] public IReadOnlyDictionary<string, object>? AdditionalAttributes { get; set; }
+}

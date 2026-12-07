@@ -1,0 +1,11 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SmoothEditor/SmoothEditor.csproj" />
+  </Folder>
+  <Folder Name="/samples/">
+    <Project Path="samples/SmoothEditor.Demo/SmoothEditor.Demo.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SmoothEditor.Conformance/SmoothEditor.Conformance.csproj" />
+  </Folder>
+</Solution>

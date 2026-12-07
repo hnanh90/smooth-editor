@@ -1,0 +1,39 @@
+{
+  "name": "smooth-editor-react",
+  "private": true,
+  "version": "0.2.0",
+  "description": "SmoothEditor for React: <SmoothEditor>, a component over createEditor() from smooth-editor-js",
+  "type": "module",
+  "types": "./index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./index.d.ts",
+      "default": "./index.js"
+    }
+  },
+  "files": [
+    "index.js",
+    "index.d.ts"
+  ],
+  "sideEffects": false,
+  "scripts": {
+    "test": "node --import ./test/setup.js --test \"test/**/*.test.js\""
+  },
+  "peerDependencies": {
+    "react": ">=18",
+    "react-dom": ">=18",
+    "smooth-editor-js": "0.2.0"
+  },
+  "devDependencies": {
+    "@types/react": "19.3.3",
+    "jsdom": "31.0.1",
+    "react": "19.3.1",
+    "react-dom": "19.3.1",
+    "smooth-editor-js": "0.2.0",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "license": "Apache-2.0"
+}

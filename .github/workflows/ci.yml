@@ -1,0 +1,78 @@
+name: CI
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+
+# A new push cancels the older run on the same branch or pull request.
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      # No NuGet cache: the projects have no package references, so there is nothing to restore.
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: npm ci
+        run: |
+          node --version
+          npm --version
+          npm ci --no-audit --no-fund
+
+      - name: Build the editor core
+        run: npm run build
+
+      # Every workspace: the core, the React wrapper and the Vue sample's interop tests, including the tsc and vue-tsc
+      # type checks (they skip without packages/core/dist, which the step above builds).
+      - name: JS tests
+        run: npm test
+
+      # Vite builds of the Vue and React samples (the React one type-checks with tsc first). Their dist/ folders are
+      # git-ignored, so the drift check below is unaffected.
+      - name: Build the samples
+        run: npm run build:samples
+
+      - name: Regenerate the C# sources
+        run: npm run gen
+
+      # The bundles and stylesheets in src/SmoothEditor/wwwroot and the C# in src/SmoothEditor/Generated are
+      # committed so that .NET-only builds and NuGet users do not need Node. They must match their sources.
+      - name: Check committed build output and generated C# are up to date
+        run: |
+          if [ -n "$(git status --porcelain)" ]; then
+            echo "::error::The working tree changed after 'npm run build', 'npm test', 'npm run build:samples' and 'npm run gen'. Run 'npm run build' and 'npm run gen' at the repository root and commit the updated files under src/SmoothEditor/wwwroot and src/SmoothEditor/Generated."
+            git status --short
+            git diff --stat
+            exit 1
+          fi
+
+      - name: dotnet build
+        run: dotnet build SmoothEditor.slnx -c Release
+
+      - name: Conformance (C# URL rule and theme variables against packages/core/spec)
+        run: dotnet run --project tests/SmoothEditor.Conformance -c Release --no-build

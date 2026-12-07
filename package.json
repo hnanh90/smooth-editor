@@ -1,0 +1,25 @@
+{
+  "name": "smooth-editor-workspace",
+  "private": true,
+  "type": "module",
+  "workspaces": [
+    "packages/*",
+    "samples/web/vue",
+    "samples/web/react"
+  ],
+  "scripts": {
+    "build": "npm run build -w packages/core",
+    "build:samples": "npm run build -w samples/web/vue -w samples/web/react",
+    "watch": "npm run watch -w packages/core",
+    "test": "npm test --workspaces --if-present",
+    "gen": "node scripts/gen-dotnet.mjs",
+    "notices": "node scripts/notices.mjs",
+    "serve": "node scripts/serve.mjs",
+    "dev:vue": "npm run dev -w samples/web/vue",
+    "dev:react": "npm run dev -w samples/web/react"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "license": "Apache-2.0"
+}

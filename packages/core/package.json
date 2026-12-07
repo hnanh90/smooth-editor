@@ -1,0 +1,81 @@
+{
+  "name": "smooth-editor-js",
+  "private": true,
+  "version": "0.2.0",
+  "description": "SmoothEditor core: framework-free editor, Blazor adapter, standalone build",
+  "type": "module",
+  "types": "./dist/types/index.d.ts",
+  "exports": {
+    ".": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/index.js"
+    },
+    "./policy": {
+      "types": "./dist/types/policy.d.ts",
+      "default": "./dist/policy.js"
+    },
+    "./content": {
+      "types": "./dist/types/content.d.ts",
+      "default": "./dist/content.js"
+    },
+    "./element": {
+      "types": "./dist/types/element-entry.d.ts",
+      "default": "./dist/element.js"
+    },
+    "./standalone": {
+      "types": "./dist/types/index.d.ts",
+      "default": "./dist/standalone/smooth-editor.js"
+    },
+    "./standalone/element": {
+      "types": "./dist/types/element-entry.d.ts",
+      "default": "./dist/standalone/element.js"
+    },
+    "./locales/*": {
+      "types": "./dist/locales/*.d.ts",
+      "default": "./dist/locales/*.js"
+    },
+    "./vue": {
+      "types": "./dist/types/vue.d.ts",
+      "default": "./dist/vue.js"
+    },
+    "./styles/*": "./dist/styles/*"
+  },
+  "files": [
+    "dist"
+  ],
+  "sideEffects": [
+    "**/*.css",
+    "./dist/element.js",
+    "./dist/standalone/element.js"
+  ],
+  "scripts": {
+    "build": "node build.mjs",
+    "watch": "node build.mjs --watch",
+    "test": "node --import ./test/setup.js --test \"test/**/*.test.js\"",
+    "test:watch": "node --import ./test/setup.js --test --watch \"test/**/*.test.js\""
+  },
+  "dependencies": {
+    "@tiptap/core": "3.35.1",
+    "@tiptap/extension-table": "3.35.1",
+    "@tiptap/extensions": "3.35.1",
+    "@tiptap/pm": "3.35.1",
+    "@tiptap/starter-kit": "3.35.1"
+  },
+  "peerDependencies": {
+    "vue": "*"
+  },
+  "peerDependenciesMeta": {
+    "vue": {
+      "optional": true
+    }
+  },
+  "devDependencies": {
+    "esbuild": "0.28.2",
+    "jsdom": "31.0.1",
+    "typescript": "6.0.3"
+  },
+  "engines": {
+    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
+  },
+  "license": "Apache-2.0"
+}

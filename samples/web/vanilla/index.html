@@ -1,0 +1,229 @@
+<!doctype html>
+<!--
+  SmoothEditor without a framework: createEditor() from the standalone build, with its own toolbar and dialogs.
+  ES modules do not load from file://, so serve the repository over HTTP:
+    npm run build && npm run serve   (at the repository root) → http://localhost:5181/samples/web/vanilla/
+  Any static server started at the repository root works too (the script and style paths are relative; the sample
+  images are /samples/web/vanilla/images/…, because image URLs must be http(s) or start with /).
+  element.html is the same editor as a <smooth-editor> Web Component inside a form.
+-->
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>SmoothEditor, vanilla JS sample</title>
+  <link rel="stylesheet" href="../../../packages/core/dist/styles/smooth-content.css">
+  <link rel="stylesheet" href="../../../packages/core/dist/styles/smooth-editor.css">
+  <style>
+    body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; background: #f6f8fa; }
+    .page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
+    .page h1 { margin: 0 0 16px; font-size: 24px; }
+    .controls { display: flex; flex-wrap: wrap; gap: 12px; align-items: center; margin-bottom: 16px; font-size: 14px; }
+    .controls label { display: inline-flex; gap: 6px; align-items: center; }
+    .controls select, .controls button { height: 32px; font: inherit; }
+    .status { font-size: 14px; color: #59636e; }
+    .note { margin: 0 0 16px; font-size: 13px; color: #59636e; }
+    .label { margin: 24px 0 8px; font-size: 13px; font-weight: 600; text-transform: uppercase; letter-spacing: .04em; color: #59636e; }
+    .output { margin: 0; padding: 12px; max-height: 320px; overflow: auto; background: #fff; border: 1px solid #d0d7de; border-radius: 8px;
+              font: 12px/1.5 ui-monospace, SFMono-Regular, Consolas, monospace; white-space: pre-wrap; word-break: break-all; }
+  </style>
+</head>
+<body>
+  <main class="page">
+    <h1>SmoothEditor, vanilla JS</h1>
+    <p class="note">
+      This page uses <code>createEditor()</code>. The <a href="element.html">Web Component sample</a> shows
+      <code>&lt;smooth-editor&gt;</code> in a form.
+    </p>
+
+    <div class="controls">
+      <label>
+        Language
+        <select id="language">
+          <option value="en">English</option>
+          <option value="vi">Tiếng Việt</option>
+        </select>
+      </label>
+      <label>
+        Output
+        <select id="mode">
+          <option value="classes">Classes</option>
+          <option value="inline">Inline styles</option>
+        </select>
+      </label>
+      <label>
+        Theme
+        <select id="theme">
+          <option value="default">Default</option>
+          <option value="coffee">Coffee</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="readonly"> Read-only</label>
+      <label>
+        Upload
+        <select id="upload">
+          <option value="off">Off</option>
+          <option value="mock" selected>Mock</option>
+          <option value="fail">Mock that fails</option>
+        </select>
+      </label>
+      <label>
+        Max upload
+        <select id="max-upload">
+          <option value="10485760">10 MB</option>
+          <option value="102400">100 KB</option>
+        </select>
+      </label>
+      <label><input type="checkbox" id="require-alt" checked> Require alt text</label>
+      <button type="button" id="clear">Clear</button>
+      <button type="button" id="reload">Reload from output</button>
+      <span class="status" id="status" role="status"></span>
+    </div>
+
+    <p class="note">
+      The mock upload waits about 0.8 s, then returns one of the sample images (this page cannot store files),
+      not the file you picked. "Mock that fails" returns no URL, so every file shows an error.
+    </p>
+
+    <div id="editor"></div>
+
+    <h2 class="label" id="output-label">HTML</h2>
+    <pre class="output" id="output"></pre>
+  </main>
+
+  <script type="module">
+    import { createEditor, locales } from '../../../packages/core/dist/standalone/smooth-editor.js';
+
+    const IMAGES = '/samples/web/vanilla/images/';
+    const SAMPLE_IMAGES = ['cup.svg', 'farm.svg', 'light.svg'].map((name) => IMAGES + name);
+
+    const SAMPLE =
+      '<h2>Writing with SmoothEditor</h2>' +
+      '<p>This page uses the <strong>standalone build</strong> with no framework. Read the ' +
+      '<a href="https://example.com/">example page</a> for more. ' +
+      'Status: <span class="se-badge se-badge--success" data-variant="success">Ready</span></p>' +
+      '<h3>What you can try</h3>' +
+      '<ul><li><p>Format text, add links and lists.</p></li><li><p>Switch the language or the output mode.</p></li>' +
+      '<li><p>Double-click a badge, or press Edit on an image block, to open its dialog.</p></li></ul>' +
+      '<aside class="se-callout se-callout--info" data-variant="info"><p>Callouts hold paragraphs, lists and links.</p></aside>' +
+      '<ol class="se-steps">' +
+      '<li class="se-step"><div class="se-step__title">Write</div><p>Type in the editor.</p></li>' +
+      '<li class="se-step"><div class="se-step__title">Check</div><p>Watch the HTML below.</p></li></ol>' +
+      '<div class="se-media se-media--left se-media--sm"><figure class="se-media__image">' +
+      `<img src="${IMAGES}cup.svg" alt="A cup of coffee" loading="lazy"></figure>` +
+      '<div class="se-media__body"><h3>Image beside text</h3><p>The image is set in the dialog; the text is edited in place.</p></div></div>' +
+      '<div class="se-image-grid se-image-grid--cols-2" data-columns="2">' +
+      `<figure class="se-figure"><img src="${IMAGES}farm.svg" alt="A coffee farm" loading="lazy"><figcaption class="se-figure__caption">Farm</figcaption></figure>` +
+      `<figure class="se-figure"><img src="${IMAGES}light.svg" alt="Light roast beans" loading="lazy"><figcaption class="se-figure__caption">Light roast</figcaption></figure></div>` +
+      '<h3>Telling a batch apart</h3>' +
+      '<table class="se-table se-table--layout"><tbody><tr>' +
+      `<td><div class="se-image-grid se-image-grid--cols-1" data-columns="1"><figure class="se-figure"><img src="${IMAGES}farm.svg" alt="Beans after a good fermentation" loading="lazy"></figure></div>` +
+      '<p><span class="se-badge se-badge--success" data-variant="success">Good fermentation</span></p>' +
+      '<ul><li><p>Clean, ripe fruit aroma</p></li><li><p>Bright acidity, sweet finish</p></li>' +
+      '<li><p>No vinegar or mould smell</p></li><li><p>Steady 18–25 °C</p></li></ul></td>' +
+      `<td><div class="se-image-grid se-image-grid--cols-1" data-columns="1"><figure class="se-figure"><img src="${IMAGES}light.svg" alt="Beans after a faulty fermentation" loading="lazy"></figure></div>` +
+      '<p><span class="se-badge se-badge--danger" data-variant="danger">Faulty fermentation</span></p>' +
+      '<ul><li><p>Vinegar or strong alcohol smell</p></li><li><p>Harsh, bitter, astringent</p></li>' +
+      '<li><p>Mouldy or foul smell</p></li><li><p>Too long, too hot</p></li></ul></td>' +
+      '</tr></tbody></table>' +
+      '<div class="se-slider" data-ratio="4/3"><div class="se-slider__track">' +
+      `<figure class="se-slide"><img src="${IMAGES}farm.svg" alt="A coffee farm" loading="lazy"></figure>` +
+      `<figure class="se-slide"><img src="${IMAGES}cup.svg" alt="A cup of coffee" loading="lazy"></figure></div></div>` +
+      '<table class="se-table"><tbody>' +
+      '<tr><th><p>Block</p></th><th><p>Toolbar</p></th></tr>' +
+      '<tr><td><p>Table</p></td><td><p>Table</p></td></tr></tbody></table>';
+
+    const PLACEHOLDER = { en: 'Start writing…', vi: 'Bắt đầu viết…' };
+
+    // A partial theme: the built-in frame gets its --se-* variables (class mode), inline output writes the values.
+    const THEMES = {
+      default: {},
+      coffee: {
+        text: '#2b1d14',
+        muted: '#6b5a4e',
+        border: '#e4d8cb',
+        accent: '#8a4b20',
+        radius: '6px',
+        font: "Georgia, 'Times New Roman', serif",
+        variants: {
+          info: { bg: '#f1e9df', fg: '#5a3a1e', border: '#e0cfbb' },
+          success: { bg: '#e7efe1', fg: '#2c4a34', border: '#c8d9bd' },
+        },
+      },
+    };
+
+    const $ = (id) => document.getElementById(id);
+    const output = $('output');
+    const status = $('status');
+
+    function show(html) {
+      output.textContent = html;
+      $('output-label').textContent = `HTML (${html.length} characters)`;
+    }
+
+    // Mock upload: the page cannot store files, so it returns one of the sample images after a short wait.
+    // The signal aborts when the dialog closes, as a real fetch() would be cancelled.
+    let uploads = 0;
+    async function mockUpload(file, { signal }) {
+      await new Promise((resolve, reject) => {
+        const timer = setTimeout(resolve, 800);
+        signal.addEventListener('abort', () => {
+          clearTimeout(timer);
+          reject(signal.reason);
+        });
+      });
+      if ($('upload').value === 'fail') return null;
+      return SAMPLE_IMAGES[uploads++ % SAMPLE_IMAGES.length];
+    }
+
+    const editor = createEditor($('editor'), {
+      html: SAMPLE,
+      labels: 'en',
+      placeholder: PLACEHOLDER.en,
+      minHeight: '320px',
+      uploadImage: $('upload').value === 'off' ? null : mockUpload,
+      maxUploadBytes: Number($('max-upload').value),
+      requireAltText: $('require-alt').checked,
+      onChange: show,
+    });
+    show(editor.getHtml());
+
+    $('language').addEventListener('change', (e) => {
+      const code = e.target.value;
+      document.documentElement.lang = code;
+      editor.setOptions({ labels: locales[code], placeholder: PLACEHOLDER[code] });
+    });
+
+    $('theme').addEventListener('change', (e) => {
+      editor.setOptions({ theme: THEMES[e.target.value] });
+      show(editor.getHtml());
+    });
+
+    $('readonly').addEventListener('change', (e) => editor.setOptions({ readOnly: e.target.checked }));
+
+    // Upload changes apply to the next dialog; requireAltText is read when Save is pressed.
+    $('upload').addEventListener('change', (e) => editor.setOptions({ uploadImage: e.target.value === 'off' ? null : mockUpload }));
+    $('max-upload').addEventListener('change', (e) => editor.setOptions({ maxUploadBytes: Number(e.target.value) }));
+    $('require-alt').addEventListener('change', (e) => editor.setOptions({ requireAltText: e.target.checked }));
+
+    $('mode').addEventListener('change', (e) => {
+      editor.setOptions({ outputMode: e.target.value });
+      show(editor.getHtml());
+    });
+
+    $('clear').addEventListener('click', () => {
+      editor.setHtml('');
+      show(editor.getHtml());
+      status.textContent = '';
+    });
+
+    $('reload').addEventListener('click', () => {
+      const before = editor.getHtml();
+      editor.setHtml(before);
+      const after = editor.getHtml();
+      show(after);
+      status.textContent = after === before ? 'Round trip: identical HTML' : 'Round trip: the HTML changed';
+    });
+  </script>
+</body>
+</html>
