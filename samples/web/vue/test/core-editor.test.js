@@ -30,7 +30,7 @@ async function render(props) {
 }
 
 test('CoreEditor: the theme variables on its frame, labels from the locale, the model in the hidden input', { skip }, async () => {
-  const { locales } = await import('smooth-editor-js');
+  const { locales } = await import('@smooth-editor/core');
   const themed = await render({ theme: { accent: '#e11d48', radius: '9px' }, locale: 'vi' });
   assert.match(themed, /<div class="se-editor" style="--se-accent:#e11d48;--se-radius:9px;">/);
   assert.ok(themed.includes(`data-se-cmd="bold" data-se-active="bold" title="${locales.vi.bold}"`), 'Vietnamese titles');

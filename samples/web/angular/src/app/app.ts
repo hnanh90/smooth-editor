@@ -3,7 +3,7 @@
 import { Component, CUSTOM_ELEMENTS_SCHEMA, computed, signal } from '@angular/core';
 import { JsonPipe } from '@angular/common';
 import { FormControl, FormGroup, FormsModule, ReactiveFormsModule } from '@angular/forms';
-import type { SmoothEditorChangeEvent } from 'smooth-editor-js';
+import type { SmoothEditorChangeEvent } from '@smooth-editor/core';
 import { SmoothEditorValueAccessor } from './smooth-editor-value-accessor';
 import { mockUpload, type UploadMode } from './upload';
 

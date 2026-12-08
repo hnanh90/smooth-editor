@@ -10,14 +10,21 @@
 
     <!-- NuGet package -->
     <PackageId>SmoothEditor</PackageId>
-    <Version>0.2.0</Version>
-    <Authors>Anh</Authors>
-    <Description>Block-based rich text editor for Blazor (Tiptap core). Outputs clean HTML with classes or inline styles: badge, callout, steps, image grid, slider, media (image + text), table.</Description>
+    <Version>0.1.0</Version>
+    <Authors>hnanh90</Authors>
+    <Description>Block-based rich text editor for Blazor (server render modes, Tiptap core). Outputs clean HTML with classes or inline styles: badge, callout, steps, image grid, slider, media (image + text), table. Also on npm: @smooth-editor/core.</Description>
     <PackageTags>blazor;editor;wysiwyg;rich-text;tiptap;razor</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>
-    <Copyright>Copyright (c) 2026 Anh</Copyright>
+    <Copyright>Copyright (c) 2026 hnanh90</Copyright>
     <IncludeSymbols>false</IncludeSymbols>
+    <PackageProjectUrl>https://github.com/hnanh90/smooth-editor</PackageProjectUrl>
+    <RepositoryUrl>https://github.com/hnanh90/smooth-editor.git</RepositoryUrl>
+    <RepositoryType>git</RepositoryType>
+    <!-- SourceLink (part of the .NET SDK) writes the repository URL and the commit into the .nuspec. -->
+    <PublishRepositoryUrl>true</PublishRepositoryUrl>
+    <PackageReleaseNotes>https://github.com/hnanh90/smooth-editor/blob/main/CHANGELOG.md</PackageReleaseNotes>
+    <ContinuousIntegrationBuild Condition="'$(GITHUB_ACTIONS)' == 'true'">true</ContinuousIntegrationBuild>
   </PropertyGroup>
 
   <ItemGroup>

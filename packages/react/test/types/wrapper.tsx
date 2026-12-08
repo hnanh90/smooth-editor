@@ -1,7 +1,7 @@
 // <SmoothEditor>: its props (live, fixed at mount, the wrapper div's), the ref handle and onOpenDialog narrowing.
 import { useRef, useState } from 'react';
-import { locales, type OnOpenDialog } from 'smooth-editor-js';
-import { SmoothEditor, type SmoothEditorHandle, type SmoothEditorProps, type SmoothEditorToolbar } from 'smooth-editor-react';
+import { locales, type OnOpenDialog } from '@smooth-editor/core';
+import { SmoothEditor, type SmoothEditorHandle, type SmoothEditorProps, type SmoothEditorToolbar } from '@smooth-editor/react';
 
 export function Controlled() {
   const [html, setHtml] = useState('<p>Hello</p>');

@@ -46,7 +46,7 @@ jobs:
             package-lock.json
             samples/web/angular/package-lock.json
 
-      # The sample imports smooth-editor-js from the root's node_modules (the workspace link to packages/core/dist).
+      # The sample imports @smooth-editor/core from the root's node_modules (the workspace link to packages/core/dist).
       - name: npm ci (repository root)
         run: |
           node --version

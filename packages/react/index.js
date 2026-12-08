@@ -1,10 +1,10 @@
 'use client';
-// smooth-editor-react: <SmoothEditor>, a React component over createEditor() from smooth-editor-js. Plain JavaScript
+// @smooth-editor/react: <SmoothEditor>, a React component over createEditor() from @smooth-editor/core. Plain JavaScript
 // with createElement (no JSX, no build step); index.d.ts declares it. Nothing touches the DOM at import or while
 // rendering: the editor is created in an effect, so the server renders two empty divs, and smooth-editor.css reserves
 // the editor's height until it starts (.se-editor-root__mount:empty, as for the Blazor component).
 import { createElement, forwardRef, useEffect, useImperativeHandle, useLayoutEffect, useRef, useState } from 'react';
-import { createEditor, themeToCssVariables } from 'smooth-editor-js';
+import { createEditor, themeToCssVariables } from '@smooth-editor/core';
 
 /** useLayoutEffect in the browser; useEffect on the server, where neither runs (no React 18 SSR warning). */
 const useIsoLayoutEffect = typeof document === 'undefined' ? useEffect : useLayoutEffect;

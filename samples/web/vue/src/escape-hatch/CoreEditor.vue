@@ -5,7 +5,7 @@
 // - the built-in dialogs mount in an element of this component, so under <KeepAlive> an open one is kept with it;
 // - the theme's CSS variables on the frame: with an adopted toolbar the editor renders no frame and sets none.
 import { computed, onDeactivated, ref, shallowRef } from 'vue';
-import { locales, themeToCssVariables, type DialogContext, type OnOpenDialog, type OutputMode, type PartialTheme, type UploadImage } from 'smooth-editor-js';
+import { locales, themeToCssVariables, type DialogContext, type OnOpenDialog, type OutputMode, type PartialTheme, type UploadImage } from '@smooth-editor/core';
 import { useSmoothEditor } from './useSmoothEditor';
 import VueLinkDialog from './VueLinkDialog.vue';
 

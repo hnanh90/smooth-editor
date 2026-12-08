@@ -89,7 +89,7 @@ test('LIVE is EditorSetOptions; index.js reads exactly the props SmoothEditorPro
 });
 
 test('SmoothEditorHandle declares exactly the methods of the ref handle', { skip }, async () => {
-  const { SmoothEditor } = await import('smooth-editor-react');
+  const { SmoothEditor } = await import('@smooth-editor/react');
   const ref = createRef();
   const container = document.createElement('div');
   const root = createRoot(container);

@@ -11,3 +11,5 @@ docs/plans/
 packages/*/dist/
 samples/web/*/dist/
 samples/web/angular/.angular/
+packages/*/LICENSE
+packages/*/NOTICE

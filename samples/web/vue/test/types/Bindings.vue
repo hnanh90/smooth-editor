@@ -1,8 +1,8 @@
 <script setup lang="ts">
-// Template type cases for smooth-editor-js/vue, checked by test/typecheck.test.js (vue-tsc, strictTemplates).
+// Template type cases for @smooth-editor/core/vue, checked by test/typecheck.test.js (vue-tsc, strictTemplates).
 // Not part of the app. Each @vue-expect-error must report an error, or vue-tsc fails.
 import { ref } from 'vue';
-import type { SmoothEditorChangeEvent } from 'smooth-editor-js';
+import type { SmoothEditorChangeEvent } from '@smooth-editor/core';
 
 const html = ref('<p>x</p>');
 const count = ref(0);

@@ -1,5 +1,5 @@
 {
-  "$comment": "Type check of the sample (tsc --noEmit runs before vite build: npm run build:samples). skipLibCheck stays off so the declarations of smooth-editor-js and smooth-editor-react are checked too. vite.config.ts is left out (it would need Node's types).",
+  "$comment": "Type check of the sample (tsc --noEmit runs before vite build: npm run build:samples). skipLibCheck stays off so the declarations of @smooth-editor/core and @smooth-editor/react are checked too. vite.config.ts is left out (it would need Node's types).",
   "compilerOptions": {
     "strict": true,
     "noEmit": true,

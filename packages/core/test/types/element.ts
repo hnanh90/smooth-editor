@@ -1,6 +1,6 @@
 // <smooth-editor>: the tag typing (through the ./element entry), properties, methods and typed events.
-import 'smooth-editor-js/element';
-import { defineSmoothEditor, type SmoothEditorChangeEvent, type SmoothEditorElement } from 'smooth-editor-js';
+import '@smooth-editor/core/element';
+import { defineSmoothEditor, type SmoothEditorChangeEvent, type SmoothEditorElement } from '@smooth-editor/core';
 
 const el = document.createElement('smooth-editor');
 const typed: SmoothEditorElement = el;

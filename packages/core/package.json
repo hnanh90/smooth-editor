@@ -1,8 +1,27 @@
 {
-  "name": "smooth-editor-js",
-  "private": true,
-  "version": "0.2.0",
-  "description": "SmoothEditor core: framework-free editor, Blazor adapter, standalone build",
+  "name": "@smooth-editor/core",
+  "version": "0.1.0",
+  "description": "Block-based rich text editor for the web: framework-free core, <smooth-editor> custom element, standalone build, sanitizer allow-list",
+  "keywords": [
+    "editor",
+    "rich-text",
+    "wysiwyg",
+    "tiptap",
+    "prosemirror",
+    "web-component",
+    "custom-element",
+    "blocks",
+    "html"
+  ],
+  "homepage": "https://github.com/hnanh90/smooth-editor#javascript",
+  "bugs": "https://github.com/hnanh90/smooth-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hnanh90/smooth-editor.git",
+    "directory": "packages/core"
+  },
+  "license": "Apache-2.0",
+  "author": "hnanh90",
   "type": "module",
   "types": "./dist/types/index.d.ts",
   "exports": {
@@ -74,8 +93,7 @@
     "jsdom": "31.0.1",
     "typescript": "6.0.3"
   },
-  "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
-  },
-  "license": "Apache-2.0"
+  "publishConfig": {
+    "access": "public"
+  }
 }

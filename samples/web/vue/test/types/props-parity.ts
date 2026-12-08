@@ -1,8 +1,8 @@
 // Type-level check, run by test/typecheck.test.js (vue-tsc): every member of SmoothEditorElement a template can bind
 // (its own settable properties: not inherited from HTMLElement, not readonly, not a method) is a key of
-// SmoothEditorVueProps (smooth-editor-js/vue). A new element property without a Vue binding type fails here.
-import type { SmoothEditorElement } from 'smooth-editor-js';
-import type { SmoothEditorVueProps } from 'smooth-editor-js/vue';
+// SmoothEditorVueProps (@smooth-editor/core/vue). A new element property without a Vue binding type fails here.
+import type { SmoothEditorElement } from '@smooth-editor/core';
+import type { SmoothEditorVueProps } from '@smooth-editor/core/vue';
 
 type Equal<A, B> = (<T>() => T extends A ? 1 : 2) extends <T>() => T extends B ? 1 : 2 ? true : false;
 type Own = Exclude<keyof SmoothEditorElement, keyof HTMLElement>;

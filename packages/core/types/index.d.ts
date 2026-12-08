@@ -1,4 +1,4 @@
-// Types of the main entry (smooth-editor-js, smooth-editor-js/standalone). Hand-written: test/types.test.js compares
+// Types of the main entry (@smooth-editor/core, @smooth-editor/core/standalone). Hand-written: test/types.test.js compares
 // the declared exports, element members, dialog types and commands with the runtime. labels.d.ts, content-labels.d.ts
 // and enums.d.ts are generated next to this file by `npm run build` from locales/ and spec/enums.json.
 //

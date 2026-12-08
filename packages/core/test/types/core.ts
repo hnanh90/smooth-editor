@@ -24,7 +24,7 @@ import {
   type SmoothEditorLabels,
   type SmoothTheme,
   type TableEditAttrs,
-} from 'smooth-editor-js';
+} from '@smooth-editor/core';
 
 const root = document.createElement('div');
 const toolbar = document.createElement('div');

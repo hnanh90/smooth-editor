@@ -1,5 +1,5 @@
 // Type-checks the sample with vue-tsc (tsconfig.json: strictTemplates): the app and test/types/*.vue, whose
-// @vue-expect-error cases must fail. This is the automated check of smooth-editor-js/vue (packages/core/types/vue.d.ts)
+// @vue-expect-error cases must fail. This is the automated check of @smooth-editor/core/vue (packages/core/types/vue.d.ts)
 // and of how Volar types <smooth-editor>. Skipped until the core is built (the declarations live in its dist/).
 import { test } from 'node:test';
 import assert from 'node:assert/strict';

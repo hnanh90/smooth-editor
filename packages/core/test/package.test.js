@@ -172,6 +172,15 @@ test('the wwwroot stylesheets are the banner line plus the styles/ sources', () 
   }
 });
 
+test('dist/standalone/smooth-content.js is the slider script of the RCL (wwwroot/smooth-content.js), byte for byte', { skip }, () => {
+  const copy = readFileSync(new URL('standalone/smooth-content.js', dist));
+  assert.ok(copy.equals(readFileSync(new URL('wwwroot/smooth-content.js', rcl))), 'run `npm run build`');
+  // A classic script for <script defer>, not an entry: bundlers import ./content and call enhanceSliders().
+  assert.deepEqual(importsOf(copy.toString('utf8')), []);
+  const targets = Object.values(pkg.exports).flatMap(targetFiles);
+  assert.ok(!targets.includes('./dist/standalone/smooth-content.js'), 'no exports entry');
+});
+
 test('dist/index.js creates an editor that round-trips a fixture', { skip }, async () => {
   const { createEditor, locales, safeUrl, safeLinkUrl, DEFAULT_THEME, contentPolicy, themeToCssVariables } = await import(
     new URL('index.js', dist).href

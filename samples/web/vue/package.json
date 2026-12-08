@@ -1,7 +1,7 @@
 {
   "name": "smooth-editor-sample-vue",
   "private": true,
-  "version": "0.2.0",
+  "version": "0.1.0",
   "description": "SmoothEditor Vue sample: <smooth-editor> with v-model, and createEditor() in a Vue component",
   "type": "module",
   "scripts": {
@@ -12,7 +12,7 @@
     "test": "node --import ./test/setup.js --test \"test/**/*.test.js\""
   },
   "dependencies": {
-    "smooth-editor-js": "0.2.0",
+    "@smooth-editor/core": "0.1.0",
     "vue": "3.5.47"
   },
   "devDependencies": {

@@ -1,8 +1,8 @@
 // Type-level check, compiled by test/types.test.js: every createEditor() option except `html` (value and
 // defaultValue) is a prop of <SmoothEditor>, and the component has no props besides those and the wrapper div's.
 // A new core option without a prop fails here; test/types.test.js checks that index.js reads every declared prop.
-import type { CreateEditorOptions, EditorSetOptions } from 'smooth-editor-js';
-import type { SmoothEditorProps } from 'smooth-editor-react';
+import type { CreateEditorOptions, EditorSetOptions } from '@smooth-editor/core';
+import type { SmoothEditorProps } from '@smooth-editor/react';
 
 type Missing = Exclude<Exclude<keyof CreateEditorOptions, 'html'>, keyof SmoothEditorProps>;
 type Extra = Exclude<keyof SmoothEditorProps, keyof CreateEditorOptions | 'value' | 'defaultValue' | 'id' | 'className' | 'style'>;

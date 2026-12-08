@@ -1,12 +1,12 @@
 // The other entries: ./policy, ./content, ./locales/*, ./standalone and ./standalone/element.
-import { contentPolicy, isAllowedClass, safeUrl, safeLinkUrl, type ContentPolicy } from 'smooth-editor-js/policy';
-import { enhanceSliders, contentLocales, type ContentLabels } from 'smooth-editor-js/content';
-import en from 'smooth-editor-js/locales/en';
-import vi from 'smooth-editor-js/locales/vi';
-import { createEditor, locales, type SmoothEditorLabels } from 'smooth-editor-js/standalone';
-import 'smooth-editor-js/standalone/element';
+import { contentPolicy, isAllowedClass, safeUrl, safeLinkUrl, type ContentPolicy } from '@smooth-editor/core/policy';
+import { enhanceSliders, contentLocales, type ContentLabels } from '@smooth-editor/core/content';
+import en from '@smooth-editor/core/locales/en';
+import vi from '@smooth-editor/core/locales/vi';
+import { createEditor, locales, type SmoothEditorLabels } from '@smooth-editor/core/standalone';
+import '@smooth-editor/core/standalone/element';
 // @ts-expect-error there is no such locale module
-import fr from 'smooth-editor-js/locales/fr';
+import fr from '@smooth-editor/core/locales/fr';
 
 const policy: ContentPolicy = contentPolicy;
 const prefix: string = policy.classPrefix;

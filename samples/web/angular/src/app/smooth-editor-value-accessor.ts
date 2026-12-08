@@ -1,7 +1,7 @@
 // smooth-editor-value-accessor.ts: ControlValueAccessor for <smooth-editor> (formControl, formControlName, ngModel).
 import { Directive, ElementRef, forwardRef, inject } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import type { SmoothEditorChangeEvent, SmoothEditorElement } from 'smooth-editor-js';
+import type { SmoothEditorChangeEvent, SmoothEditorElement } from '@smooth-editor/core';
 
 @Directive({
   selector: 'smooth-editor[formControlName],smooth-editor[formControl],smooth-editor[ngModel]',

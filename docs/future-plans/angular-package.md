@@ -31,7 +31,7 @@ Do it when one of these is true:
    - touched on `change` or `focusout` (the host never receives `blur`);
    - `setDisabledState` → `disabled`.
    Add `CUSTOM_ELEMENTS_SCHEMA` guidance, typed inputs for `theme`, `labels` and `uploadImage`, and a guard for SSR (register the element only in the browser).
-4. **Build with ng-packagr** in partial-compilation mode, so apps compile it with their own Angular version. Set `peerDependencies` to the supported Angular range, and `smooth-editor-js` as a peer or dependency.
+4. **Build with ng-packagr** in partial-compilation mode, so apps compile it with their own Angular version. Set `peerDependencies` to the supported Angular range, and `@smooth-editor/core` as a peer or dependency.
 5. **Tests.** Directive tests with the Angular test runner (`writeValue`, change events, touched, disabled, no echo into the editor), plus a type test. Reuse `samples/web/angular` as the integration app.
 6. **CI.** A separate workflow that runs on changes to the package, the sample or the element, and on a schedule to catch new Angular releases. Do not add the Angular toolchain to the main CI job.
 7. **Release.** Version it together with core. Add a compatibility table (Angular version ↔ package version) to the README and a note in `CONTRIBUTING.md`.
