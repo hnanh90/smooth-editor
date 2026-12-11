@@ -2,7 +2,7 @@
   "name": "smooth-editor-sample-angular",
   "private": true,
   "version": "0.1.0",
-  "description": "SmoothEditor Angular sample: <smooth-editor> in reactive and template-driven forms through a ControlValueAccessor directive. Not an npm workspace: it has its own lockfile and imports @smooth-editor/core from the repository root's node_modules (run npm install && npm run build at the root first)",
+  "description": "SmoothEditor Angular sample: <smooth-editor> in reactive and template-driven forms through a ControlValueAccessor directive. Not an npm workspace: it has its own lockfile and imports @hnanh90/smooth-editor from the repository root's node_modules (run npm install && npm run build at the root first)",
   "scripts": {
     "ng": "ng",
     "start": "ng serve",

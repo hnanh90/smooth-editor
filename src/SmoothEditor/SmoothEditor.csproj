@@ -12,7 +12,7 @@
     <PackageId>SmoothEditor</PackageId>
     <Version>0.1.0</Version>
     <Authors>hnanh90</Authors>
-    <Description>Block-based rich text editor for Blazor (server render modes, Tiptap core). Outputs clean HTML with classes or inline styles: badge, callout, steps, image grid, slider, media (image + text), table. Also on npm: @smooth-editor/core.</Description>
+    <Description>Block-based rich text editor for Blazor (server render modes, Tiptap core). Outputs clean HTML with classes or inline styles: badge, callout, steps, image grid, slider, media (image + text), table. Also on npm: @hnanh90/smooth-editor.</Description>
     <PackageTags>blazor;editor;wysiwyg;rich-text;tiptap;razor</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>Apache-2.0</PackageLicenseExpression>

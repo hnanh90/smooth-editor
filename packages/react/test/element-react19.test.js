@@ -1,4 +1,4 @@
-// React 19's direct use of <smooth-editor> (@smooth-editor/core/element, built in packages/core/dist), as the README
+// React 19's direct use of <smooth-editor> (@hnanh90/smooth-editor/element, built in packages/core/dist), as the README
 // describes it: with the element registered before the first render, React sets objects and functions as properties
 // and passes the element's own input/change CustomEvents to onInput/onChange. Registering it after the render loses
 // them (checked in a child process, where the element is not defined yet).
@@ -15,7 +15,7 @@ const pkg = fileURLToPath(new URL('../', import.meta.url));
 const dist = new URL('../../core/dist/', import.meta.url);
 const skip = existsSync(fileURLToPath(new URL('element.js', dist))) ? false : 'packages/core/dist is missing: run `npm run build` first';
 // As the README says: registered at the top of the client module, before the first render.
-if (!skip) await import('@smooth-editor/core/element');
+if (!skip) await import('@hnanh90/smooth-editor/element');
 
 const sleep = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 const wait = (ms = 5) => act(() => sleep(ms));
@@ -119,7 +119,7 @@ test('registered after the render: an object becomes the attribute "[object Obje
     await act(async () => createRoot(container).render(
       h('smooth-editor', { value: '<p>a</p>', theme: { accent: '#123456' }, uploadImage: async () => null }),
     ));
-    await import('@smooth-editor/core/element');
+    await import('@hnanh90/smooth-editor/element');
     const el = container.querySelector('smooth-editor');
     console.log(JSON.stringify({
       defined: !!customElements.get('smooth-editor'),

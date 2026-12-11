@@ -208,7 +208,7 @@ function writeTypes() {
   fs.writeFileSync(path.join(types, 'enums.d.ts'), `// Generated from spec/enums.json by npm run build.\n\n${lines.join('\n')}`);
 
   // ./vue is a types-only entry (types/vue.d.ts); its JS file is empty, so a runtime import does not break a bundler.
-  fs.writeFileSync(path.join(dist, 'vue.js'), '// @smooth-editor/core/vue has types only (dist/types/vue.d.ts).\nexport {};\n');
+  fs.writeFileSync(path.join(dist, 'vue.js'), '// @hnanh90/smooth-editor/vue has types only (dist/types/vue.d.ts).\nexport {};\n');
 }
 
 if (watch) {

@@ -1,6 +1,7 @@
-// Types of the main entry (@smooth-editor/core, @smooth-editor/core/standalone). Hand-written: test/types.test.js compares
-// the declared exports, element members, dialog types and commands with the runtime. labels.d.ts, content-labels.d.ts
-// and enums.d.ts are generated next to this file by `npm run build` from locales/ and spec/enums.json.
+// Types of the main entry (@hnanh90/smooth-editor, @hnanh90/smooth-editor/standalone). Hand-written:
+// test/types.test.js compares the declared exports, element members, dialog types and commands with the runtime.
+// labels.d.ts, content-labels.d.ts and enums.d.ts are generated next to this file by `npm run build` from locales/ and
+// spec/enums.json.
 //
 // Not public: the block-spec dialog hooks (read, apply, defaults, clean) and the Blazor upload bridge. There is no
 // block registration API, so they stay internal.

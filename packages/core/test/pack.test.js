@@ -62,9 +62,9 @@ test('npm pack: the core ships dist/ and package.json; the React wrapper its fil
   }
   assert.deepEqual(files(reactPkg.name), ['LICENSE', 'NOTICE', 'index.d.ts', 'index.js', 'package.json']);
 
-  // The tarball names the release workflow uploads: smooth-editor-<package>-<version>.tgz.
-  assert.equal(byName[corePkg.name].filename, `smooth-editor-core-${corePkg.version}.tgz`);
-  assert.equal(byName[reactPkg.name].filename, `smooth-editor-react-${reactPkg.version}.tgz`);
+  // The tarball names the release workflow uploads: hnanh90-<package>-<version>.tgz.
+  assert.equal(byName[corePkg.name].filename, `hnanh90-smooth-editor-${corePkg.version}.tgz`);
+  assert.equal(byName[reactPkg.name].filename, `hnanh90-smooth-editor-react-${reactPkg.version}.tgz`);
 
   // postpack removed the copies that prepack made.
   for (const file of ['LICENSE', 'NOTICE']) assert.ok(!existsSync(new URL(file, react)), `packages/react/${file} is left over`);

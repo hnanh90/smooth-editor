@@ -1,4 +1,4 @@
-// Types of @smooth-editor/core/policy: what editor HTML contains, for configuring a sanitizer. No Tiptap, no DOM.
+// Types of @hnanh90/smooth-editor/policy: what editor HTML contains, for configuring a sanitizer. No Tiptap, no DOM.
 
 /** The allow-list (spec/content-policy.json). */
 export interface ContentPolicy {

@@ -1,7 +1,7 @@
 {
-  "name": "@smooth-editor/react",
+  "name": "@hnanh90/smooth-editor-react",
   "version": "0.1.0",
-  "description": "SmoothEditor for React: <SmoothEditor>, a component over createEditor() from @smooth-editor/core",
+  "description": "SmoothEditor for React: <SmoothEditor>, a component over createEditor() from @hnanh90/smooth-editor",
   "keywords": [
     "react",
     "editor",
@@ -40,12 +40,12 @@
     "test": "node --import ./test/setup.js --test \"test/**/*.test.js\""
   },
   "peerDependencies": {
-    "@smooth-editor/core": "0.1.0",
+    "@hnanh90/smooth-editor": "0.1.0",
     "react": ">=18",
     "react-dom": ">=18"
   },
   "devDependencies": {
-    "@smooth-editor/core": "0.1.0",
+    "@hnanh90/smooth-editor": "0.1.0",
     "@types/react": "19.3.3",
     "jsdom": "31.0.1",
     "react": "19.3.1",

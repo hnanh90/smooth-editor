@@ -4,7 +4,7 @@
 // ctx.signal aborts, and the dialog closes with it.
 import { useEffect, useId, useLayoutEffect, useRef, useState, type FormEvent } from 'react';
 import { createPortal } from 'react-dom';
-import { safeLinkUrl, type DialogContext, type SmoothEditorLabels } from '@smooth-editor/core';
+import { safeLinkUrl, type DialogContext, type SmoothEditorLabels } from '@hnanh90/smooth-editor';
 
 export interface LinkDialogProps {
   /** The link's current href ('' when inserting). */

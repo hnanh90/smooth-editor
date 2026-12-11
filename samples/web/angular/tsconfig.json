@@ -1,5 +1,5 @@
 {
-  "$comment": "One tsconfig for the sample (ng build type-checks src and the templates). skipLibCheck stays off so the declarations of @smooth-editor/core are checked too.",
+  "$comment": "One tsconfig for the sample (ng build type-checks src and the templates). skipLibCheck stays off so the declarations of @hnanh90/smooth-editor are checked too.",
   "compileOnSave": false,
   "compilerOptions": {
     "strict": true,

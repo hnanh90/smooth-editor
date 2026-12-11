@@ -1,5 +1,5 @@
 {
-  "name": "@smooth-editor/core",
+  "name": "@hnanh90/smooth-editor",
   "version": "0.1.0",
   "description": "Block-based rich text editor for the web: framework-free core, <smooth-editor> custom element, standalone build, sanitizer allow-list",
   "keywords": [

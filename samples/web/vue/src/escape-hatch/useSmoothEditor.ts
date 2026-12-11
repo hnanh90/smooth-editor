@@ -9,7 +9,7 @@ import {
   type EditorSetOptions,
   type OnOpenDialog,
   type SmoothEditorInstance,
-} from '@smooth-editor/core';
+} from '@hnanh90/smooth-editor';
 
 export interface UseSmoothEditorOptions {
   /** The element the editor is created in (a template ref; empty, rendered without children). */

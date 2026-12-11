@@ -1,8 +1,8 @@
-// The React sample: <SmoothEditor> from @smooth-editor/react, a component over createEditor(). The page text is
+// The React sample: <SmoothEditor> from @hnanh90/smooth-editor-react, a component over createEditor(). The page text is
 // English, as in the vanilla samples; every editor UI text comes from the core locales.
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { locales, type DialogContext, type OnOpenDialog, type OutputMode, type PartialTheme, type UploadImage } from '@smooth-editor/core';
-import { SmoothEditor, type SmoothEditorHandle } from '@smooth-editor/react';
+import { locales, type DialogContext, type OnOpenDialog, type OutputMode, type PartialTheme, type UploadImage } from '@hnanh90/smooth-editor';
+import { SmoothEditor, type SmoothEditorHandle } from '@hnanh90/smooth-editor-react';
 import { LinkDialog } from './LinkDialog';
 import { Toolbar } from './Toolbar';
 import { mockUpload, type UploadMode } from './upload';
@@ -61,7 +61,7 @@ export function App() {
     <main className="page">
       <h1>SmoothEditor, React</h1>
       <p className="intro">
-        <code>&lt;SmoothEditor&gt;</code> from <code>@smooth-editor/react</code> with a controlled <code>value</code>. The clock
+        <code>&lt;SmoothEditor&gt;</code> from <code>@hnanh90/smooth-editor-react</code> with a controlled <code>value</code>. The clock
         re-renders the page every second: typing is never interrupted. The time is {now.toLocaleTimeString()}.
       </p>
 

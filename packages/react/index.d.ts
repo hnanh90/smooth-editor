@@ -1,9 +1,9 @@
-// Types of @smooth-editor/react (index.js). Hand-written: test/types.test.js compares the props the component reads,
-// its live props and its ref handle with these declarations, and test/types/props-parity.ts checks that every
+// Types of @hnanh90/smooth-editor-react (index.js). Hand-written: test/types.test.js compares the props the component
+// reads, its live props and its ref handle with these declarations, and test/types/props-parity.ts checks that every
 // createEditor() option has a prop.
 
 import type { CSSProperties, ForwardRefExoticComponent, RefAttributes } from 'react';
-import type { CommandName, DialogType, EditorSetOptions, OnOpenDialog } from '@smooth-editor/core';
+import type { CommandName, DialogType, EditorSetOptions, OnOpenDialog } from '@hnanh90/smooth-editor';
 
 /**
  * What the ref gives. Each method is a no-op (or returns '' / false) while there is no editor: before it starts, while

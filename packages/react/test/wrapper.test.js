@@ -1,4 +1,4 @@
-// <SmoothEditor> (index.js, imported as @smooth-editor/react through its exports map) over the built core
+// <SmoothEditor> (index.js, imported as @hnanh90/smooth-editor-react through its exports map) over the built core
 // (packages/core/dist), with React 19 and react-dom in jsdom: mount and StrictMode, the controlled value and its echo
 // guard, live and fixed-at-mount props, an adopted toolbar, onOpenDialog, the ref handle, unmount, and server rendering
 // without a DOM (in a child process).
@@ -13,8 +13,8 @@ import { createRoot } from 'react-dom/client';
 const pkg = new URL('../', import.meta.url);
 const dist = new URL('../../core/dist/', import.meta.url);
 const skip = existsSync(fileURLToPath(new URL('index.js', dist))) ? false : 'packages/core/dist is missing: run `npm run build` first';
-const { SmoothEditor } = skip ? {} : await import('@smooth-editor/react');
-const { locales } = skip ? {} : await import('@smooth-editor/core');
+const { SmoothEditor } = skip ? {} : await import('@hnanh90/smooth-editor-react');
+const { locales } = skip ? {} : await import('@hnanh90/smooth-editor');
 
 const sleep = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 /** Lets timers run inside act(), so React applies what onChange did. */
@@ -496,7 +496,7 @@ test('an onChange that throws when the editor goes: the editor and its dialog ar
   assert.equal(document.querySelectorAll('.se-dialog-backdrop').length, 0, 'the dialog closed');
   assert.equal(mount.children.length, 0, 'the frame was removed');
   // The core released the mount element: another editor can start in it.
-  const { createEditor } = await import('@smooth-editor/core');
+  const { createEditor } = await import('@hnanh90/smooth-editor');
   createEditor(mount).destroy();
 });
 
@@ -602,7 +602,7 @@ test('server rendering without a DOM: the two empty divs, the classes and the st
   const code = `
     import { createElement } from 'react';
     import { renderToString } from 'react-dom/server';
-    import { SmoothEditor } from '@smooth-editor/react';
+    import { SmoothEditor } from '@hnanh90/smooth-editor-react';
     const html = renderToString(createElement(SmoothEditor, {
       id: 'body', className: 'mine', value: '<p>x</p>', readOnly: true, minHeight: 320,
       theme: { accent: '#123456' }, onChange() {},

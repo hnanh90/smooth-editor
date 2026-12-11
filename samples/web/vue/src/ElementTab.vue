@@ -1,6 +1,6 @@
 <script setup lang="ts">
 // A tab of the <KeepAlive> pair in App.vue: a component that owns a <smooth-editor> bound with v-model.
-import type { PartialTheme, UploadImage } from '@smooth-editor/core';
+import type { PartialTheme, UploadImage } from '@hnanh90/smooth-editor';
 
 defineProps<{
   locale: 'en' | 'vi';

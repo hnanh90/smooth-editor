@@ -1,4 +1,4 @@
-// Vue 3 against the real <smooth-editor> (@smooth-editor/core/element, built in packages/core/dist): what the README
+// Vue 3 against the real <smooth-editor> (@hnanh90/smooth-editor/element, built in packages/core/dist): what the README
 // promises and what it warns about. Templates are compiled at runtime with app.config.compilerOptions.isCustomElement
 // set explicitly, as the SFC build does with the option in vite.config.ts. Cases that need the element undefined at
 // first (late registration, hydration before the element script) run in a separate process.
@@ -15,7 +15,7 @@ const sample = fileURLToPath(new URL('../', import.meta.url));
 const dist = new URL('../../../../packages/core/dist/', import.meta.url);
 const skip = existsSync(fileURLToPath(new URL('element.js', dist))) ? false : 'packages/core/dist is missing: run `npm run build` first';
 // As main.ts: the element is registered before any app mounts.
-if (!skip) await import('@smooth-editor/core/element');
+if (!skip) await import('@hnanh90/smooth-editor/element');
 
 const isCustomElement = (tag) => tag === 'smooth-editor';
 const sleep = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
@@ -241,7 +241,7 @@ test('registered first: :theme, :blocks (array) and :locale without .prop reach 
     assert.equal(el.theme, theme);
     assert.equal(el.blocks, 'badge table');
     const title = () => el.querySelector('[data-se-cmd="bold"]').getAttribute('title');
-    const { locales } = await import('@smooth-editor/core');
+    const { locales } = await import('@hnanh90/smooth-editor');
     assert.equal(title(), locales.vi.bold);
     locale.value = 'en';
     await nextTick();
@@ -306,12 +306,12 @@ const hydrateCode = (late) => `
   const container = document.createElement('div');
   container.innerHTML = await renderToString(make());
   document.body.append(container);
-  ${late ? '' : "await import('@smooth-editor/core/element');"}
+  ${late ? '' : "await import('@hnanh90/smooth-editor/element');"}
   const vm = make().mount(container);
   await new Promise((r) => setTimeout(r, 0));
-  ${late ? "await import('@smooth-editor/core/element');" : ''}
+  ${late ? "await import('@hnanh90/smooth-editor/element');" : ''}
   const el = container.querySelector('smooth-editor');
-  const { locales } = await import('@smooth-editor/core');
+  const { locales } = await import('@hnanh90/smooth-editor');
   const out = {
     value: el.value === vm.html,
     theme: el.theme && el.theme.accent,
@@ -353,7 +353,7 @@ test('registered after mount: :theme becomes an attribute, .prop survives, an in
     const container = document.createElement('div');
     document.body.append(container);
     const vm = app.mount(container);
-    await import('@smooth-editor/core/element');
+    await import('@hnanh90/smooth-editor/element');
     const el = container.querySelector('smooth-editor');
     const out = {
       themeAttribute: el.getAttribute('theme'),

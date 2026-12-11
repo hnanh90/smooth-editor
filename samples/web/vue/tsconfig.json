@@ -1,5 +1,5 @@
 {
-  "$comment": "Type check of the sample with vue-tsc (npm run typecheck -w samples/web/vue; test/typecheck.test.js runs it). strictTemplates checks the <smooth-editor> bindings against @smooth-editor/core/vue. skipLibCheck stays off so the core's declarations are checked too. vite.config.ts is left out (it would need Node's types).",
+  "$comment": "Type check of the sample with vue-tsc (npm run typecheck -w samples/web/vue; test/typecheck.test.js runs it). strictTemplates checks the <smooth-editor> bindings against @hnanh90/smooth-editor/vue. skipLibCheck stays off so the core's declarations are checked too. vite.config.ts is left out (it would need Node's types).",
   "compilerOptions": {
     "strict": true,
     "noEmit": true,

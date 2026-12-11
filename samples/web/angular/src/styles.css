@@ -1,7 +1,7 @@
-/* The editor's stylesheets (@smooth-editor/core/styles/*, resolved from the repository root's node_modules), then the
-   page styles of the Angular sample. */
-@import '@smooth-editor/core/styles/smooth-content.css';
-@import '@smooth-editor/core/styles/smooth-editor.css';
+/* The editor's stylesheets (@hnanh90/smooth-editor/styles/*, resolved from the repository root's node_modules), then
+   the page styles of the Angular sample. */
+@import '@hnanh90/smooth-editor/styles/smooth-content.css';
+@import '@hnanh90/smooth-editor/styles/smooth-editor.css';
 
 body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif; color: #1f2328; background: #f6f8fa; }
 .page { max-width: 960px; margin: 0 auto; padding: 24px 16px 48px; }
