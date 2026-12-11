@@ -1,6 +1,6 @@
 // Types for Vue templates (Volar, vue-tsc): declares <smooth-editor> as a global component, so its bindings and events
-// are checked in templates. Opt in once per app with `import type {} from 'smooth-editor-js/vue'` (or
-// `/// <reference types="smooth-editor-js/vue" />` in env.d.ts). Types only: the JS entry (dist/vue.js) is empty.
+// are checked in templates. Opt in once per app with `import type {} from '@hnanh90/smooth-editor/vue'` (or
+// `/// <reference types="@hnanh90/smooth-editor/vue" />` in env.d.ts). Types only: the JS entry (dist/vue.js) is empty.
 // It is a separate entry because augmenting 'vue' from the main entry would break type checks for apps without Vue.
 //
 // Volar types v-model on a global component as a component v-model (`modelValue` and `update:modelValue`), so both

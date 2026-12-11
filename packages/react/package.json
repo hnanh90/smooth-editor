@@ -1,8 +1,24 @@
 {
-  "name": "smooth-editor-react",
-  "private": true,
-  "version": "0.2.0",
-  "description": "SmoothEditor for React: <SmoothEditor>, a component over createEditor() from smooth-editor-js",
+  "name": "@hnanh90/smooth-editor-react",
+  "version": "0.1.0",
+  "description": "SmoothEditor for React: <SmoothEditor>, a component over createEditor() from @hnanh90/smooth-editor",
+  "keywords": [
+    "react",
+    "editor",
+    "rich-text",
+    "wysiwyg",
+    "tiptap",
+    "blocks"
+  ],
+  "homepage": "https://github.com/hnanh90/smooth-editor#react",
+  "bugs": "https://github.com/hnanh90/smooth-editor/issues",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/hnanh90/smooth-editor.git",
+    "directory": "packages/react"
+  },
+  "license": "Apache-2.0",
+  "author": "hnanh90",
   "type": "module",
   "types": "./index.d.ts",
   "exports": {
@@ -13,27 +29,30 @@
   },
   "files": [
     "index.js",
-    "index.d.ts"
+    "index.d.ts",
+    "LICENSE",
+    "NOTICE"
   ],
   "sideEffects": false,
   "scripts": {
+    "prepack": "node ../../scripts/package-files.mjs copy",
+    "postpack": "node ../../scripts/package-files.mjs clean",
     "test": "node --import ./test/setup.js --test \"test/**/*.test.js\""
   },
   "peerDependencies": {
+    "@hnanh90/smooth-editor": "0.1.0",
     "react": ">=18",
-    "react-dom": ">=18",
-    "smooth-editor-js": "0.2.0"
+    "react-dom": ">=18"
   },
   "devDependencies": {
+    "@hnanh90/smooth-editor": "0.1.0",
     "@types/react": "19.3.3",
     "jsdom": "31.0.1",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "smooth-editor-js": "0.2.0",
     "typescript": "6.0.3"
   },
-  "engines": {
-    "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
-  },
-  "license": "Apache-2.0"
+  "publishConfig": {
+    "access": "public"
+  }
 }

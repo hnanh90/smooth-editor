@@ -1,5 +1,5 @@
 {
-  "$comment": "Type tests of the public declarations (dist/types, dist/locales), compiled by test/types.test.js with tsc --noEmit. The files import smooth-editor-js through its exports map, as a consumer would.",
+  "$comment": "Type tests of the public declarations (dist/types, dist/locales), compiled by test/types.test.js with tsc --noEmit. The files import @hnanh90/smooth-editor through its exports map, as a consumer would.",
   "compilerOptions": {
     "strict": true,
     "noEmit": true,

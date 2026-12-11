@@ -1,4 +1,4 @@
-# Future plan: publish `@smooth-editor/angular` with ng-packagr
+# Future plan: publish `@hnanh90/smooth-editor-angular` with ng-packagr
 
 **Status:** not planned. Revisit when a trigger below happens.
 
@@ -23,7 +23,7 @@ Do it when one of these is true:
 
 ## Suggested approach
 
-1. **Decide the name and scope.** Use the npm scope chosen in Phase 6 (`@smooth-editor/angular`). Core and the other wrappers should already use that scope.
+1. **Name and scope.** Use the npm scope chosen in Phase 6, `@hnanh90`, and the name `@hnanh90/smooth-editor-angular`, next to `@hnanh90/smooth-editor` (core) and `@hnanh90/smooth-editor-react`.
 2. **Create `packages/angular`** as a workspace, or as a separate project with its own lockfile (see the cost below; the recommendation is a separate project).
 3. **Move the directive from the README into the package.** Keep it a standalone directive with `ControlValueAccessor`. Map:
    - `writeValue` → `value`;
@@ -31,7 +31,7 @@ Do it when one of these is true:
    - touched on `change` or `focusout` (the host never receives `blur`);
    - `setDisabledState` → `disabled`.
    Add `CUSTOM_ELEMENTS_SCHEMA` guidance, typed inputs for `theme`, `labels` and `uploadImage`, and a guard for SSR (register the element only in the browser).
-4. **Build with ng-packagr** in partial-compilation mode, so apps compile it with their own Angular version. Set `peerDependencies` to the supported Angular range, and `smooth-editor-js` as a peer or dependency.
+4. **Build with ng-packagr** in partial-compilation mode, so apps compile it with their own Angular version. Set `peerDependencies` to the supported Angular range, and `@hnanh90/smooth-editor` as a peer or dependency.
 5. **Tests.** Directive tests with the Angular test runner (`writeValue`, change events, touched, disabled, no echo into the editor), plus a type test. Reuse `samples/web/angular` as the integration app.
 6. **CI.** A separate workflow that runs on changes to the package, the sample or the element, and on a schedule to catch new Angular releases. Do not add the Angular toolchain to the main CI job.
 7. **Release.** Version it together with core. Add a compatibility table (Angular version ↔ package version) to the README and a note in `CONTRIBUTING.md`.

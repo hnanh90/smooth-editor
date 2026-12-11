@@ -1,5 +1,5 @@
 {
-  "$comment": "Type tests of index.d.ts, compiled by test/types.test.js with tsc --noEmit. The files import smooth-editor-react through its exports map, as an app would; React's types come from @types/react.",
+  "$comment": "Type tests of index.d.ts, compiled by test/types.test.js with tsc --noEmit. The files import @hnanh90/smooth-editor-react through its exports map, as an app would; React's types come from @types/react.",
   "compilerOptions": {
     "strict": true,
     "noEmit": true,

@@ -1,5 +1,5 @@
 // The escape-hatch composable (src/escape-hatch/useSmoothEditor.ts, loaded through Node's type stripping) in
-// runtime-compiled components over smooth-editor-js: the echo guard, live options, destroy, KeepAlive and
+// runtime-compiled components over @hnanh90/smooth-editor: the echo guard, live options, destroy, KeepAlive and
 // onOpenDialog with the built-in dialogs as the fallback.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -10,7 +10,7 @@ import { createApp, nextTick, ref, watch } from 'vue';
 const dist = new URL('../../../../packages/core/dist/', import.meta.url);
 const skip = existsSync(fileURLToPath(new URL('index.js', dist))) ? false : 'packages/core/dist is missing: run `npm run build` first';
 const { useSmoothEditor } = skip ? {} : await import('../src/escape-hatch/useSmoothEditor.ts');
-const { locales } = skip ? {} : await import('smooth-editor-js');
+const { locales } = skip ? {} : await import('@hnanh90/smooth-editor');
 
 const sleep = (ms = 0) => new Promise((resolve) => setTimeout(resolve, ms));
 /** The Tiptap editor inside a root (tests only). */

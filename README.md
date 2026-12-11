@@ -33,7 +33,7 @@ The editor targets Blazor Server and Blazor Web Apps that use server rendering, 
 ```powershell
 dotnet pack src/SmoothEditor -c Release -o D:\NuGetLocal
 dotnet nuget add source D:\NuGetLocal --name local     # once
-dotnet add package SmoothEditor --version 0.2.0
+dotnet add package SmoothEditor --version 0.1.0
 ```
 
 ## Set up
@@ -243,9 +243,10 @@ packages/core/          editor core (Tiptap); `npm run build` writes into src/Sm
   dist/                 standalone and library builds, the element entries, locales/ (one module per
                         locale) and types/ (not committed)
   test/                 JS tests (node:test + jsdom): `npm test`; test/types/ holds the TypeScript checks
-packages/react/         smooth-editor-react: <SmoothEditor> over createEditor() (index.js, index.d.ts; no build); test/ holds
-                        its tests, React 19 with <smooth-editor>, and the tsc checks of index.d.ts
-scripts/                gen-dotnet.mjs (`npm run gen`), notices.mjs, serve.mjs
+packages/react/         @hnanh90/smooth-editor-react: <SmoothEditor> over createEditor() (index.js, index.d.ts; no build);
+                        test/ holds its tests, React 19 with <smooth-editor>, and the tsc checks of index.d.ts
+scripts/                gen-dotnet.mjs (`npm run gen`), notices.mjs, serve.mjs, package-files.mjs (LICENSE and NOTICE
+                        in the React tarball)
 src/SmoothEditor/       Razor Class Library (the NuGet package)
   SmoothEditor.razor    wrapper, mount element and hidden upload inputs (+ the upload bridge in .razor.cs)
   SmoothContent.razor   display component
@@ -358,14 +359,14 @@ Limitations:
 
 ## TypeScript (preview)
 
-The package ships its own declarations: every entry has a `types` condition, so there is nothing else to install. The npm name `smooth-editor-js` used below is provisional until the first npm release.
+The package ships its own declarations: every entry has a `types` condition, so there is nothing else to install. `@hnanh90/smooth-editor` is not on npm yet (the first release will be 0.1.0).
 
 Requirements: TypeScript 5.1 or later (the declarations use `export type *`, from 5.0, and getter/setter pairs with unrelated types, from 5.1; the repository tests them with TypeScript 6.0), and `moduleResolution` set to `bundler`, `node16` or `nodenext`. With the legacy `node` (`node10`) setting only the main entry resolves: subpaths such as `/element`, `/policy` or `/locales/vi` get no types, because the package has no `typesVersions`.
 
 ```ts
-import { createEditor, type OnOpenDialog, type SmoothEditorLabels } from 'smooth-editor-js';
-import 'smooth-editor-js/element'; // registers <smooth-editor> and types it
-import vi from 'smooth-editor-js/locales/vi';
+import { createEditor, type OnOpenDialog, type SmoothEditorLabels } from '@hnanh90/smooth-editor';
+import '@hnanh90/smooth-editor/element'; // registers <smooth-editor> and types it
+import vi from '@hnanh90/smooth-editor/locales/vi';
 
 const el = document.querySelector('smooth-editor')!; // SmoothEditorElement
 el.addEventListener('input', (e) => saveDraft(e.detail.html)); // e: CustomEvent<{ html: string }>
@@ -380,15 +381,15 @@ const onOpenDialog: OnOpenDialog = (type, attrs, ctx) => {
 createEditor(document.querySelector('#editor')!, { labels, onOpenDialog });
 ```
 
-- **The element.** Importing `smooth-editor-js/element` (or `/standalone/element`) types the tag: `document.createElement('smooth-editor')` and `querySelector('smooth-editor')` give a `SmoothEditorElement`, with every attribute property, `value`, `theme`, `labels`, `uploadImage`, … and `run()`/`openDialog()`. Its `input` and `change` listeners receive a `SmoothEditorChangeEvent` (`CustomEvent<{ html: string }>`); other events keep their DOM types. The main entry's types (`smooth-editor-js` and `/standalone`) include the tag typing too, but importing those entries does not register the element: `/element` does (or `defineSmoothEditor()`). If you register the element another way, `import type {} from 'smooth-editor-js/element'` brings the tag typing only.
+- **The element.** Importing `@hnanh90/smooth-editor/element` (or `/standalone/element`) types the tag: `document.createElement('smooth-editor')` and `querySelector('smooth-editor')` give a `SmoothEditorElement`, with every attribute property, `value`, `theme`, `labels`, `uploadImage`, … and `run()`/`openDialog()`. Its `input` and `change` listeners receive a `SmoothEditorChangeEvent` (`CustomEvent<{ html: string }>`); other events keep their DOM types. The main entry's types (`@hnanh90/smooth-editor` and `/standalone`) include the tag typing too, but importing those entries does not register the element: `/element` does (or `defineSmoothEditor()`). If you register the element another way, `import type {} from '@hnanh90/smooth-editor/element'` brings the tag typing only.
 - **Dialogs.** In `onOpenDialog`, checking `type` narrows `attrs` and `ctx.apply()` to that dialog's values (`DialogAttrsMap` lists them: `link`, `badge`, `imageGrid`, `slider`, `media`, `table`). For `table`, `'columns' in attrs` tells an insert (`{ layout, columns, rows, header }`) from an edit (`{ layout, header }`).
-- **Labels.** `SmoothEditorLabels` has every label key, each documented with its English text, so a `labels` object autocompletes. `smooth-editor-js/locales/en` and `/locales/vi` give one built-in label set each (a frozen object) as a starting point. The main entry imports the same modules, so a page that uses both has one copy of the texts.
+- **Labels.** `SmoothEditorLabels` has every label key, each documented with its English text, so a `labels` object autocompletes. `@hnanh90/smooth-editor/locales/en` and `/locales/vi` give one built-in label set each (a frozen object) as a starting point. The main entry imports the same modules, so a page that uses both has one copy of the texts.
 - **Generated types.** The label types (`SmoothEditorLabels`, `LocaleCode`, and `ContentLabels` and `ContentLocaleCode` of `/content`) and the value lists (`BlockName`, `VariantName`, `BadgeVariant`, `CalloutVariant`, `SliderRatio`, `MediaSide`, `MediaSize`, `ImageWidth`, `ImageAlign`) are generated from the same JSON as the C# side, so they always match the runtime.
-- **Stylesheets.** `import 'smooth-editor-js/styles/smooth-editor.css'` has no types. TypeScript 6 checks side-effect imports by default (`noUncheckedSideEffectImports`), so add `/// <reference types="vite/client" />` with Vite, or a `declare module '*.css';` file.
+- **Stylesheets.** `import '@hnanh90/smooth-editor/styles/smooth-editor.css'` has no types. TypeScript 6 checks side-effect imports by default (`noUncheckedSideEffectImports`), so add `/// <reference types="vite/client" />` with Vite, or a `declare module '*.css';` file.
 
 ## Vue (preview)
 
-Vue 3 uses `<smooth-editor>` directly, with `v-model`; there is no wrapper package. See `samples/web/vue` (`npm run dev:vue`). The npm name `smooth-editor-js` is provisional until the first npm release.
+Vue 3 uses `<smooth-editor>` directly, with `v-model`; there is no wrapper package. See `samples/web/vue` (`npm run dev:vue`). `@hnanh90/smooth-editor` is not on npm yet (the first release will be 0.1.0).
 
 **1. Tell the template compiler the tag is a custom element.** This is a compile-time option. Without it, `v-model` compiles as a component `v-model` (a `modelValue` prop the element does not have) and silently does nothing.
 
@@ -407,9 +408,9 @@ Vue's in-browser template compiler detects defined custom elements on its own, s
 
 ```js
 // main.js
-import 'smooth-editor-js/styles/smooth-content.css';
-import 'smooth-editor-js/styles/smooth-editor.css';
-import 'smooth-editor-js/element';
+import '@hnanh90/smooth-editor/styles/smooth-content.css';
+import '@hnanh90/smooth-editor/styles/smooth-editor.css';
+import '@hnanh90/smooth-editor/element';
 import { createApp } from 'vue';
 import App from './App.vue';
 
@@ -438,10 +439,10 @@ createApp(App).mount('#app');
 **Typed templates.** For Volar and `vue-tsc`, add once, for example in `env.d.ts`:
 
 ```ts
-/// <reference types="smooth-editor-js/vue" />
+/// <reference types="@hnanh90/smooth-editor/vue" />
 ```
 
-or `import type {} from 'smooth-editor-js/vue'` in any module. Templates then check the bindings above (`output-mode="fancy"`, an unknown block name or `v-model` on a number are errors) and type `@input`/`@change` as `CustomEvent<{ html: string }>`. It is a separate entry, with types only, so apps without Vue are not affected. It needs Vue 3.5 or later (and Volar or `vue-tsc` from the same generation); `vue` is an optional peer dependency of any version, so apps on older Vue can still install the package and use `<smooth-editor>` or `createEditor()` without these types. Volar types `v-model` on the tag as a component `v-model`, so the entry declares `modelValue` for the type check only; at runtime the element has no such property. With `strictTemplates`, `vue-tsc` also rejects `data-*` attributes on native elements; a custom adopt-mode toolbar needs a declaration that allows them (see `samples/web/vue/src/escape-hatch/data-attributes.d.ts`).
+or `import type {} from '@hnanh90/smooth-editor/vue'` in any module. Templates then check the bindings above (`output-mode="fancy"`, an unknown block name or `v-model` on a number are errors) and type `@input`/`@change` as `CustomEvent<{ html: string }>`. It is a separate entry, with types only, so apps without Vue are not affected. It needs Vue 3.5 or later (and Volar or `vue-tsc` from the same generation); `vue` is an optional peer dependency of any version, so apps on older Vue can still install the package and use `<smooth-editor>` or `createEditor()` without these types. Volar types `v-model` on the tag as a component `v-model`, so the entry declares `modelValue` for the type check only; at runtime the element has no such property. With `strictTemplates`, `vue-tsc` also rejects `data-*` attributes on native elements; a custom adopt-mode toolbar needs a declaration that allows them (see `samples/web/vue/src/escape-hatch/data-attributes.d.ts`).
 
 **SSR and Nuxt.** On the server, `v-model` renders the HTML as an escaped `value` attribute, which the element reads as its default value; `.prop` bindings are left out and applied when the page hydrates. `smooth-editor.css` reserves the editor's height until the element starts, so no `<ClientOnly>` is needed. In Nuxt, set the compiler option in `nuxt.config.ts` and register the element in a client-only plugin, which runs before hydration (in Nuxt 3, `plugins/` is at the project root):
 
@@ -449,11 +450,11 @@ or `import type {} from 'smooth-editor-js/vue'` in any module. Templates then ch
 // nuxt.config.ts
 export default defineNuxtConfig({
   vue: { compilerOptions: { isCustomElement: (tag) => tag === 'smooth-editor' } },
-  css: ['smooth-editor-js/styles/smooth-content.css', 'smooth-editor-js/styles/smooth-editor.css'],
+  css: ['@hnanh90/smooth-editor/styles/smooth-content.css', '@hnanh90/smooth-editor/styles/smooth-editor.css'],
 });
 
 // app/plugins/smooth-editor.client.ts
-import 'smooth-editor-js/element';
+import '@hnanh90/smooth-editor/element';
 export default defineNuxtPlugin(() => {});
 ```
 
@@ -467,15 +468,15 @@ Reading `value` serializes the document, and Vue reads it on every update of the
 
 ## React (preview)
 
-`smooth-editor-react` is a React component over `createEditor()`: `<SmoothEditor>`, with the built-in toolbar and dialogs, or your own. It works with React 18 and 19 (the repository's tests run React 19; the sample was also checked with React 18.3), under `StrictMode` and in server-rendered apps. See `samples/web/react` (`npm run dev:react`). The npm names `smooth-editor-js` and `smooth-editor-react` are provisional until the first npm release.
+`@hnanh90/smooth-editor-react` is a React component over `createEditor()`: `<SmoothEditor>`, with the built-in toolbar and dialogs, or your own. It works with React 18 and 19 (the repository's tests run React 19; the sample was also checked with React 18.3), under `StrictMode` and in server-rendered apps. See `samples/web/react` (`npm run dev:react`). `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` are not on npm yet (the first release will be 0.1.0).
 
-`react`, `react-dom` (18 or later) and `smooth-editor-js` are peer dependencies: install all of them, and import the stylesheets, `locales` and the core's types from `smooth-editor-js`.
+`react`, `react-dom` (18 or later) and `@hnanh90/smooth-editor` are peer dependencies: install all of them, and import the stylesheets, `locales` and the core's types from `@hnanh90/smooth-editor`.
 
 ```tsx
-import 'smooth-editor-js/styles/smooth-content.css';
-import 'smooth-editor-js/styles/smooth-editor.css';
+import '@hnanh90/smooth-editor/styles/smooth-content.css';
+import '@hnanh90/smooth-editor/styles/smooth-editor.css';
 import { useRef, useState } from 'react';
-import { SmoothEditor, type SmoothEditorHandle } from 'smooth-editor-react';
+import { SmoothEditor, type SmoothEditorHandle } from '@hnanh90/smooth-editor-react';
 
 export function ArticleBody() {
   const [html, setHtml] = useState('<p>Hello</p>');
@@ -514,7 +515,7 @@ The ref (`SmoothEditorHandle`) has `getHtml()`, `focus()`, `run(command, arg)` a
 **React 19: `<smooth-editor>` directly.** React 19 sets the props of a defined custom element as properties and passes its events to `onInput`/`onChange`, so the element works without the wrapper and brings form association (`name`, form reset, `<form action>`):
 
 ```jsx
-import 'smooth-editor-js/element'; // at the top of the client module, before the first render
+import '@hnanh90/smooth-editor/element'; // at the top of the client module, before the first render
 
 <smooth-editor name="body" value={html} onInput={(e) => setHtml(e.target.value)} theme={theme} uploadImage={upload} />
 ```
@@ -523,13 +524,13 @@ import 'smooth-editor-js/element'; // at the top of the client module, before th
 
 ## Angular (preview)
 
-Angular uses `<smooth-editor>` directly. For forms (`formControlName`, `formControl`, `[(ngModel)]`), copy the `ControlValueAccessor` directive below into your app; there is no Angular package. See `samples/web/angular` (Angular 22, standalone components, zoneless): it has its own install, described in [Develop](#develop). The npm name `smooth-editor-js` is provisional until the first npm release.
+Angular uses `<smooth-editor>` directly. For forms (`formControlName`, `formControl`, `[(ngModel)]`), copy the `ControlValueAccessor` directive below into your app; there is no Angular package. See `samples/web/angular` (Angular 22, standalone components, zoneless): it has its own install, described in [Develop](#develop). `@hnanh90/smooth-editor` is not on npm yet (the first release will be 0.1.0).
 
 **1. Register the element before the app starts, and load the stylesheets:**
 
 ```ts
 // main.ts
-import 'smooth-editor-js/element';
+import '@hnanh90/smooth-editor/element';
 import { bootstrapApplication } from '@angular/platform-browser';
 import { App } from './app/app';
 
@@ -538,8 +539,8 @@ bootstrapApplication(App).catch((err) => console.error(err));
 
 ```css
 /* styles.css (the global stylesheet in angular.json) */
-@import 'smooth-editor-js/styles/smooth-content.css';
-@import 'smooth-editor-js/styles/smooth-editor.css';
+@import '@hnanh90/smooth-editor/styles/smooth-content.css';
+@import '@hnanh90/smooth-editor/styles/smooth-editor.css';
 ```
 
 **2. Add the directive** (the same file as `samples/web/angular/src/app/smooth-editor-value-accessor.ts`):
@@ -548,7 +549,7 @@ bootstrapApplication(App).catch((err) => console.error(err));
 // smooth-editor-value-accessor.ts: ControlValueAccessor for <smooth-editor> (formControl, formControlName, ngModel).
 import { Directive, ElementRef, forwardRef, inject } from '@angular/core';
 import { type ControlValueAccessor, NG_VALUE_ACCESSOR } from '@angular/forms';
-import type { SmoothEditorChangeEvent, SmoothEditorElement } from 'smooth-editor-js';
+import type { SmoothEditorChangeEvent, SmoothEditorElement } from '@hnanh90/smooth-editor';
 
 @Directive({
   selector: 'smooth-editor[formControlName],smooth-editor[formControl],smooth-editor[ngModel]',
@@ -627,11 +628,11 @@ export class Article {
 | `theme`, `labels`, `uploadImage`, `requireAltText`, `maxUploadBytes`, `dialogContainer` | property bindings: `[theme]="theme"`, `[labels]="labels"`, `[uploadImage]="upload"`. They also work when the element registers after the component renders: the element picks up properties set before its upgrade |
 | events | `(input)`, `(change)`: `$event.detail.html` |
 
-Without a form directive, bind the element itself: `[value]="html" (input)="html = $event.detail.html"`. With `strictTemplates`, `$event` of `(input)` and `(change)` on the tag is typed `CustomEvent<{ html: string }>`, from the tag typing that `import 'smooth-editor-js/element'` brings (see [TypeScript](#typescript-preview)); Angular does not type-check property bindings on custom elements.
+Without a form directive, bind the element itself: `[value]="html" (input)="html = $event.detail.html"`. With `strictTemplates`, `$event` of `(input)` and `(change)` on the tag is typed `CustomEvent<{ html: string }>`, from the tag typing that `import '@hnanh90/smooth-editor/element'` brings (see [TypeScript](#typescript-preview)); Angular does not type-check property bindings on custom elements.
 
 **Zones.** Angular 21 and later are zoneless by default, and the editor needs nothing more. In an app that still uses zone.js, the element registers its listeners when Angular inserts it, inside the zone, so every keystroke and every editor timer runs change detection; `NgZone.runOutsideAngular()` cannot change that for the element. Use zoneless change detection, or keep the cost low with `OnPush` components; to keep the editor outside the zone, call `createEditor()` inside `runOutsideAngular()` in a component of your own.
 
-**SSR.** `import 'smooth-editor-js/element'` does nothing where there is no `customElements` (on the server), so it is safe in shared code; `main.ts` is the simplest place, because only the browser runs it. On the server, `writeValue` only sets a JavaScript property, so the page has an empty `<smooth-editor>`; `smooth-editor.css` reserves the editor's height until the element starts in the browser, where the control's value is written again. The sample has no SSR, so this is not tested in this repository.
+**SSR.** `import '@hnanh90/smooth-editor/element'` does nothing where there is no `customElements` (on the server), so it is safe in shared code; `main.ts` is the simplest place, because only the browser runs it. On the server, `writeValue` only sets a JavaScript property, so the page has an empty `<smooth-editor>`; `smooth-editor.css` reserves the editor's height until the element starts in the browser, where the control's value is written again. The sample has no SSR, so this is not tested in this repository.
 
 ## Contributing
 

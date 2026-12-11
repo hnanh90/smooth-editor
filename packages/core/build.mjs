@@ -2,7 +2,8 @@
 //   npm run build   → src/SmoothEditor/wwwroot/smooth-editor.js (Blazor adapter) + smooth-content.js (committed)
 //                     dist/index.js (library build, Tiptap external), dist/policy.js (allow-list, no Tiptap),
 //                     dist/content.js (enhanceSliders for public pages),
-//                     dist/standalone/smooth-editor.js (everything bundled), dist/element.js and
+//                     dist/standalone/smooth-editor.js (everything bundled), dist/standalone/smooth-content.js (the
+//                     same slider script as wwwroot/smooth-content.js, for plain HTML and CDN pages), dist/element.js and
 //                     dist/standalone/element.js (register <smooth-editor> and import the core next to them),
 //                     dist/locales/<code>.js + .d.ts (one module per locales/<code>.json; dist/index.js imports them),
 //                     dist/types/ (types/*.d.ts copied, labels/enums .d.ts generated from the JSON), dist/vue.js (empty:
@@ -43,6 +44,16 @@ const localesExternal = {
   },
 };
 
+/** The slider script for public pages (an IIFE): one config, written to wwwroot and to dist/standalone. */
+const contentScript = (outfile) => ({
+  entryPoints: ['src/content-auto.js'],
+  outfile,
+  format: 'iife',
+  bundle: true,
+  minify: !watch,
+  target: ['es2020'],
+});
+
 const configs = [
   {
     entryPoints: ['src/blazor-adapter.js'],
@@ -54,14 +65,8 @@ const configs = [
     target: ['es2020'],
     legalComments: 'eof',
   },
-  {
-    entryPoints: ['src/content-auto.js'],
-    outfile: path.join(out, 'smooth-content.js'),
-    format: 'iife',
-    bundle: true,
-    minify: !watch,
-    target: ['es2020'],
-  },
+  contentScript(path.join(out, 'smooth-content.js')),
+  contentScript(path.join(dist, 'standalone/smooth-content.js')),
   {
     entryPoints: ['src/index.js'],
     outfile: path.join(dist, 'index.js'),
@@ -203,7 +208,7 @@ function writeTypes() {
   fs.writeFileSync(path.join(types, 'enums.d.ts'), `// Generated from spec/enums.json by npm run build.\n\n${lines.join('\n')}`);
 
   // ./vue is a types-only entry (types/vue.d.ts); its JS file is empty, so a runtime import does not break a bundler.
-  fs.writeFileSync(path.join(dist, 'vue.js'), '// smooth-editor-js/vue has types only (dist/types/vue.d.ts).\nexport {};\n');
+  fs.writeFileSync(path.join(dist, 'vue.js'), '// @hnanh90/smooth-editor/vue has types only (dist/types/vue.d.ts).\nexport {};\n');
 }
 
 if (watch) {

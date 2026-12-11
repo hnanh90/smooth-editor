@@ -1,4 +1,4 @@
-// Types of smooth-editor-js/content: the slider script for pages that display editor content.
+// Types of @hnanh90/smooth-editor/content: the slider script for pages that display editor content.
 
 import type { ContentLabels, ContentLocaleCode } from './content-labels.js';
 

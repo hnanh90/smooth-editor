@@ -4,7 +4,7 @@
 // what the editor set. Titles and texts may follow the locale; they come from the core labels. The ref comes in as
 // `toolbarRef`, not `ref`: a plain `ref` prop on a function component needs React 19 (or forwardRef).
 import type { Ref } from 'react';
-import type { SmoothEditorLabels } from 'smooth-editor-js';
+import type { SmoothEditorLabels } from '@hnanh90/smooth-editor';
 
 export interface ToolbarProps {
   toolbarRef: Ref<HTMLDivElement>;

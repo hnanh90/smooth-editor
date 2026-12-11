@@ -4,7 +4,7 @@
 // as the built-in dialog does. The editor may close the dialog on its own (setHtml, read-only, another dialog,
 // destroy): ctx.signal aborts, and the dialog closes with it.
 import { onBeforeUnmount, onMounted, ref, useId } from 'vue';
-import { safeLinkUrl, type DialogContext, type SmoothEditorLabels } from 'smooth-editor-js';
+import { safeLinkUrl, type DialogContext, type SmoothEditorLabels } from '@hnanh90/smooth-editor';
 
 const props = defineProps<{
   /** The link's current href ('' when inserting). */
