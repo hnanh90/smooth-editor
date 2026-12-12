@@ -28,10 +28,30 @@ dotnet run --project samples/SmoothEditor.Demo        # http://localhost:5180
 `npm run watch` rebuilds the editor core on every save; `npm run test:watch -w packages/core` reruns the tests.
 `npm run serve` serves the vanilla samples on http://localhost:5181: `index.html` (`createEditor`) and `element.html` (`<smooth-editor>` in a form). Run `npm run build` first.
 `npm run dev:vue` starts the Vue sample (`samples/web/vue`, Vite) on http://localhost:5182 and `npm run dev:react` the React sample (`samples/web/react`) on http://localhost:5183; `npm run build:samples` builds both (the React one after a `tsc` check). They need `npm run build` first, because the samples import the built core through its `exports` map, as an app would. `npm test` runs the tests of every workspace: the core's, the React wrapper's (`packages/react`: `<SmoothEditor>`, React 19 with the element, and `tsc` checks of its `index.d.ts`) and the Vue sample's (Vue against the real element, and a `vue-tsc` check of the templates).
-The Angular sample (`samples/web/angular`) is not a workspace: it has its own `package.json` and lockfile, so its toolchain stays out of the root install and out of `npm test`. After `npm run build`, run `npm --prefix samples/web/angular install`, then `npm --prefix samples/web/angular start` (http://localhost:5184) or `npm --prefix samples/web/angular run build`. Its `.npmrc` turns off dependency install scripts (the build does not need them). The [Angular sample workflow](.github/workflows/angular-sample.yml) builds it when a pull request touches the sample or what its build reads from the core (`src/element.js`, `src/element-auto.js`, `types/`, `package.json`, `build.mjs`, `styles/`), or when started by hand.
+The Angular sample (`samples/web/angular`) is not a workspace: it has its own `package.json` and lockfile, so its toolchain stays out of the root install and out of `npm test`. After `npm run build`, run `npm --prefix samples/web/angular install`, then `npm run dev:angular` (http://localhost:5184) or `npm --prefix samples/web/angular run build`. Its `.npmrc` turns off dependency install scripts (the build does not need them). The [Angular sample workflow](.github/workflows/angular-sample.yml) builds it when a pull request touches the sample or what its build reads from the core (`src/element.js`, `src/element-auto.js`, `types/`, `package.json`, `build.mjs`, `styles/`), or when started by hand.
 Run every `npm` command at the repository root (an npm workspace); `-w packages/core` runs a script of the core package, and `--prefix samples/web/angular` one of the Angular sample.
 
 See [README.md](README.md#develop) for how the project is laid out.
+
+### Try an unreleased build
+
+Until a version is on NuGet and npm (or to test a change in your own app), use the repository's build:
+
+- **Blazor, project reference.** Build the editor first (`npm install && npm run build`) only if you changed `packages/core/`; the built files under `src/SmoothEditor/wwwroot` are committed. Then in your app's project file:
+
+  ```xml
+  <ProjectReference Include="..\..\smooth-editor\src\SmoothEditor\SmoothEditor.csproj" />
+  ```
+
+- **Blazor, local NuGet feed.** Pack the package into a folder and add the folder as a package source (once):
+
+  ```powershell
+  dotnet pack src/SmoothEditor -c Release -o <feed folder>
+  dotnet nuget add source <feed folder> --name local
+  dotnet add package SmoothEditor
+  ```
+
+- **npm.** After `npm run build`, `npm pack -w packages/core -w packages/react --pack-destination <folder>` writes the two tarballs (`hnanh90-smooth-editor-<version>.tgz` and `hnanh90-smooth-editor-react-<version>.tgz`); install them in your app with `npm i <folder>/hnanh90-smooth-editor-<version>.tgz` (and the React one).
 
 ## Making changes
 
@@ -67,7 +87,7 @@ Write commit messages as a short sentence in the imperative mood: `Add video blo
 - [ ] If you changed the Angular directive: `README.md` has the same code (`npm test` compares them)
 - [ ] Saving and reloading gives identical HTML
 - [ ] It looks right with **Output: Inline styles** and at phone width (about 390 px)
-- [ ] `README.md` and `docs/` describe any new parameter or block
+- [ ] `README.md` and `docs/` describe any new parameter or block, and the short READMEs (`packages/core/README.md`, `packages/react/README.md`, `src/SmoothEditor/README.md`) still say what they link to (`npm test` checks their links, imports and CDN versions)
 - [ ] `CHANGELOG.md` has a line under `## [Unreleased]` for every user-visible change (prefix it with its area when it is not general: **Blazor**, **JS**, **React**, **Element**, **Policy**)
 
 CI runs the same builds and tests on every pull request, and checks that the committed bundles and generated C# match their sources. It must be green before a pull request is merged.

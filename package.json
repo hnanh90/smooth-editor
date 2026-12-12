@@ -18,7 +18,8 @@
     "bump": "node scripts/release.mjs bump",
     "release:check": "node scripts/release.mjs check",
     "dev:vue": "npm run dev -w samples/web/vue",
-    "dev:react": "npm run dev -w samples/web/react"
+    "dev:react": "npm run dev -w samples/web/react",
+    "dev:angular": "npm --prefix samples/web/angular start"
   },
   "engines": {
     "node": "^22.22.2 || ^24.15.0 || >=26.0.0"
