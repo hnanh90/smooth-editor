@@ -161,15 +161,16 @@ export function toSanitizeHtmlOptions(options = {}) {
 
 /**
  * Configures a DOMPurify instance for editor HTML and returns it. Use a dedicated instance: the config (setConfig)
- * and the hook apply to every later sanitize() call of that instance, and a per-call config is then ignored.
- * Calling it again on the same instance replaces the previous config and hook.
+ * and the hooks apply to every later sanitize() call of that instance, and a per-call config is then ignored.
+ * Calling it again on the same instance replaces the previous config and hooks.
  *
- * `uponSanitizeAttribute` hooks the host added before run first and cannot keep what the adapter removes: it clears
- * a forceKeepAttr they set, removes every attribute outside the allow-list and cleans class, style, href and src.
- * It reads the attribute name from the hook event, so an earlier hook that rewrites `attrName` can skip the cleaning
- * of class, style, href and src values (DOMPurify still removes attributes outside the allow-list by their real name).
- * Hooks the host adds after it run later and can override it, as can other hook points (for example
- * afterSanitizeAttributes): add host hooks first, or not at all.
+ * Two hooks: `uponSanitizeAttribute` cleans each attribute as DOMPurify reads it, and `afterSanitizeAttributes`
+ * checks the element's attributes again, by their real names, once every attribute hook has run. Hooks the host
+ * added before them run first and cannot keep what the adapter removes: the first hook clears a forceKeepAttr they
+ * set, and the second removes every attribute outside the allow-list and cleans class, style, href and src again,
+ * so an earlier hook that rewrites `attrName` or `attrValue` cannot skip the rule either. Hooks the host adds after
+ * them run later and can override them, and so can any hook that changes an element other than the one DOMPurify is
+ * working on (a node it has already sanitized): add host hooks first, and let them touch only the current node.
  */
 export function installDomPurifyHooks(purify, options = {}) {
   if (
@@ -198,7 +199,10 @@ export function installDomPurifyHooks(purify, options = {}) {
     ADD_URI_SAFE_ATTR: attributes.filter((a) => a !== 'href' && a !== 'src'),
   });
   const previous = installedHooks().get(purify);
-  if (previous) purify.removeHook('uponSanitizeAttribute', previous);
+  if (previous) {
+    purify.removeHook('uponSanitizeAttribute', previous.upon);
+    purify.removeHook('afterSanitizeAttributes', previous.after);
+  }
   const allowed = new Set(attributes);
   const hook = (node, data) => {
     // DOMPurify skips its own checks, and the write-back of a changed value, when forceKeepAttr is set: an earlier
@@ -218,12 +222,31 @@ export function installDomPurifyHooks(purify, options = {}) {
     if (cleaned) data.attrValue = cleaned;
     else data.keepAttr = false;
   };
+  // The same rule once more, on the attributes the element really has after every uponSanitizeAttribute hook: an
+  // earlier host hook can rewrite attrName (the first hook then cleans the value under the wrong name) or attrValue
+  // after DOMPurify read it. Values the first hook already cleaned pass unchanged.
+  const after = (node) => {
+    const list = node && node.attributes;
+    if (!list) return;
+    for (const attr of Array.from(list)) {
+      const name = attr.name.toLowerCase();
+      if (!allowed.has(name)) {
+        node.removeAttribute(attr.name);
+        continue;
+      }
+      const cleaned = cleanAttribute(name, attr.value, mode);
+      if (cleaned === null || cleaned === attr.value) continue;
+      if (cleaned) node.setAttribute(attr.name, cleaned);
+      else node.removeAttribute(attr.name);
+    }
+  };
   purify.addHook('uponSanitizeAttribute', hook);
-  installedHooks().set(purify, hook);
+  purify.addHook('afterSanitizeAttributes', after);
+  installedHooks().set(purify, { upon: hook, after });
   return purify;
 }
 
-/** The hook installDomPurifyHooks added to each instance (created on first use, see the header). */
+/** The hooks installDomPurifyHooks added to each instance (created on first use, see the header). */
 let hooks = null;
 function installedHooks() {
   hooks ??= new WeakMap();

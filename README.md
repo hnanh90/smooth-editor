@@ -241,11 +241,11 @@ Pass the options as they are. If you merge them into your own, keep `transformTa
 
 ### DOMPurify
 
-`installDomPurifyHooks(purify, options)` sets up a [DOMPurify](https://github.com/cure53/DOMPurify) instance with `setConfig` and one `uponSanitizeAttribute` hook, and returns the instance:
+`installDomPurifyHooks(purify, options)` sets up a [DOMPurify](https://github.com/cure53/DOMPurify) instance with `setConfig` and two hooks (`uponSanitizeAttribute` and `afterSanitizeAttributes`), and returns the instance:
 
-- Give it an instance of its own. The config and the hook apply to every later `sanitize()` call of that instance, and `sanitize()` then ignores a per-call config: call `purify.sanitize(html)` with no second argument.
-- Calling it again on the same instance replaces its config and hook.
-- `uponSanitizeAttribute` hooks you add before it run first. They cannot keep what it removes (attributes outside the allow-list, rejected values), even with `forceKeepAttr`. One that rewrites `attrName` can skip the cleaning of `class`, `style`, `href` and `src` values; attributes outside the allow-list are still removed. Hooks you add after it, or at other hook points such as `afterSanitizeAttributes`, run later and can undo its work.
+- Give it an instance of its own. The config and the hooks apply to every later `sanitize()` call of that instance, and `sanitize()` then ignores a per-call config: call `purify.sanitize(html)` with no second argument.
+- Calling it again on the same instance replaces its config and hooks.
+- Hooks you add before it run first. They cannot keep what it removes (attributes outside the allow-list, rejected values), even with `forceKeepAttr` or by rewriting `attrName`: the `afterSanitizeAttributes` hook checks every attribute again by its real name. Hooks you add after it run later and can undo its work.
 
 In Node, DOMPurify needs a DOM, such as [jsdom](https://github.com/jsdom/jsdom):
 

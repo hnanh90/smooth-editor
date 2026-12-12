@@ -484,7 +484,7 @@ test('the default of both adapters is classes mode', () => {
   }
 });
 
-test('installDomPurifyHooks returns the instance and installs one hook; a second call replaces it (mode switch)', () => {
+test('installDomPurifyHooks returns the instance and installs two hooks; a second call replaces them (mode switch)', () => {
   const purify = newPurify();
   const html = '<p class="se-a foo" style="color: red; top: 0">a</p>';
   assert.equal(installDomPurifyHooks(purify, { outputMode: 'inline' }), purify);
@@ -493,9 +493,12 @@ test('installDomPurifyHooks returns the instance and installs one hook; a second
   assert.equal(normalize(purify.sanitize(html)), '<p class="se-a">a</p>');
   assert.equal(installDomPurifyHooks(purify, { outputMode: 'inline' }), purify);
   assert.equal(normalize(purify.sanitize(html)), '<p class="se-a" style="color: red">a</p>');
-  // Exactly one adapter hook is left: removing it leaves none (removeHook returns undefined when the list is empty).
-  assert.equal(typeof purify.removeHook('uponSanitizeAttribute'), 'function');
-  assert.equal(purify.removeHook('uponSanitizeAttribute'), undefined);
+  // Exactly one adapter hook per hook point is left: removing it leaves none (removeHook returns undefined when the
+  // list is empty).
+  for (const entry of ['uponSanitizeAttribute', 'afterSanitizeAttributes']) {
+    assert.equal(typeof purify.removeHook(entry), 'function', entry);
+    assert.equal(purify.removeHook(entry), undefined, entry);
+  }
 });
 
 test('installDomPurifyHooks keeps hooks added by the host, and its own hook runs after earlier ones', () => {
@@ -566,6 +569,67 @@ test('an earlier hook that renames attrName cannot smuggle an attribute outside 
     installDomPurifyHooks(purify, { outputMode: mode });
     const out = purify.sanitize('<p onclick="alert(1)" id="x" class="se-a">a</p><a xlink:href="javascript:alert(1)">x</a>');
     assert.equal(normalize(out), '<p class="se-a">a</p><a>x</a>', mode);
+  }
+});
+
+test('an earlier hook that renames attrName cannot skip the cleaning of class, style, href and src', () => {
+  // The first adapter hook cleans the value under the name it is given (alt: nothing to clean), DOMPurify keeps it
+  // under the real name; the afterSanitizeAttributes hook then cleans it by that real name.
+  for (const mode of MODES) {
+    for (const forceKeep of [false, true]) {
+      const purify = newPurify();
+      purify.addHook('uponSanitizeAttribute', (node, data) => {
+        data.attrName = 'alt';
+        if (forceKeep) data.forceKeepAttr = true;
+      });
+      installDomPurifyHooks(purify, { outputMode: mode });
+      const cases = [
+        ['<p class="foo se-a bar">a</p>', '<p class="se-a">a</p>'],
+        ['<p class="foo">a</p>', '<p>a</p>'],
+        ['<p style="color: red; background: url(https://tracker.example/x); top: 0">a</p>', mode === 'inline' ? '<p style="color: red">a</p>' : '<p>a</p>'],
+        ['<a href="  https://example.com/a&#x200B;">x</a>', '<a href="https://example.com/a">x</a>'],
+        ['<a href="https://example.com/a" class="se-link">x</a>', '<a href="https://example.com/a" class="se-link">x</a>'],
+        // An invisible character at the end: DOMPurify's own URL check passes it, the afterSanitizeAttributes hook
+        // strips it. (One at the start fails that check, so DOMPurify removes the attribute itself.)
+        ['<img src="/img/a.png&#x200B;" alt="A">', '<img src="/img/a.png" alt="A">'],
+        ['<img src="&#xAD;/img/a.png" alt="A">', '<img alt="A">'],
+        ['<a href="//evil.example/">x</a><img src="//evil.example/a.png">', '<a>x</a><img>'],
+      ];
+      for (const [input, expected] of cases) {
+        const out = purify.sanitize(input);
+        assert.equal(normalize(out), normalize(expected), `${mode} forceKeep=${forceKeep}: ${input}`);
+        assertSafe(out, mode, mode);
+      }
+    }
+  }
+});
+
+test('an earlier hook that rewrites attrValue cannot bring back a value the rule rejects', () => {
+  for (const mode of MODES) {
+    const purify = newPurify();
+    purify.addHook('uponSanitizeAttribute', (node, data) => {
+      if (data.attrName === 'href') data.attrValue = 'javascript:alert(1)';
+      if (data.attrName === 'class') data.attrValue = 'foo se-a';
+    });
+    installDomPurifyHooks(purify, { outputMode: mode });
+    assert.equal(normalize(purify.sanitize('<a href="/ok" class="se-a">x</a>')), '<a class="se-a">x</a>', mode);
+  }
+});
+
+test('the adapter removes what an earlier afterSanitizeAttributes host hook adds', () => {
+  for (const mode of MODES) {
+    const purify = newPurify();
+    purify.addHook('afterSanitizeAttributes', (node) => {
+      // A host hook added before the adapter's: it runs first, so the adapter's own check still follows it.
+      if (node.nodeName === 'P') {
+        node.setAttribute('onclick', 'alert(1)');
+        node.setAttribute('class', 'foo se-a');
+      }
+    });
+    installDomPurifyHooks(purify, { outputMode: mode });
+    const out = purify.sanitize('<p>a</p>');
+    assert.equal(normalize(out), '<p class="se-a">a</p>', mode);
+    assertSafe(out, mode, mode);
   }
 });
 
