@@ -59,7 +59,12 @@ dotnet pack src/SmoothEditor -c Release -o artifacts
 
 ## Rules
 
-- **No backward compatibility yet.** No release has been installed or used anywhere, so there are no consumers to protect. Change the public C# API, the JS interop contract, asset paths, type names and HTML output freely when that gives a simpler design. Do not add `[Obsolete]` periods, compatibility shims, hotfix releases for old versions, API snapshots or migration notes. This rule ends with the first release that is actually used. From then on, breaking changes need a migration path; update this rule when that happens.
+- **Compatibility (since 0.1.0, the first public release).** `@hnanh90/smooth-editor`, `@hnanh90/smooth-editor-react` (npm) and `SmoothEditor` (NuGet) are public, so breaking changes need a migration path:
+  - Public surface: the C# API, the JS exports and `.d.ts`, `<smooth-editor>` attributes, properties and events, the `onOpenDialog` values, CSS class names and `--se-*`/`--se-ui-*` variables, asset paths and package entries.
+  - A breaking change goes under "Breaking" in `CHANGELOG.md` with before and after. Where it is cheap, keep the old form for one minor release: C# `[Obsolete("Use X")]`, JS a one-time `console.warn`.
+  - While the version is 0.x, a breaking change bumps the minor version; a patch release never breaks. The three packages keep moving in lockstep.
+  - HTML saved by an earlier version must still load and round-trip (or be upgraded on load): stored content is the users' data. Add the old HTML as a test fixture when the output changes.
+  - Internal contracts may still change freely, because they ship together: `blazor-adapter.js` <-> C#, `Generated/*.g.cs`, `HOST_UPLOAD`, test helpers.
 - License: Apache-2.0 (`LICENSE`, `NOTICE`). New source files need no per-file header. After adding, removing or upgrading an npm dependency, run `npm run notices` at the repository root and commit the regenerated `THIRD-PARTY-NOTICES.md`. Only bundle dependencies whose license is compatible with Apache-2.0 (MIT, BSD, ISC, Apache-2.0); ask before adding anything else.
 - The RCL has **no NuGet dependencies** (it uses a `FrameworkReference` to Microsoft.AspNetCore.App). Do not add packages without asking.
 - Every class the editor writes starts with `se-`. Every `parseHTML` rule of a block uses `priority: 1000`.

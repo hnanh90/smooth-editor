@@ -83,6 +83,14 @@ Then run `npm run build`.
 - Add a line to the block table in `README.md`.
 - Add a line under `## [Unreleased]` in `CHANGELOG.md` (`### Added`, prefixed with the area when it is not general, for example `- **JS:** …`).
 
+## Changing a block's HTML
+
+Content saved by an earlier release must still load and round-trip, so the HTML a released block wrote is data you cannot drop. When you change what an existing block writes (a class, an attribute, the element structure):
+
+- Keep the previous output as a fixture that must still load. Add it to `packages/core/test/fixtures.js` next to the new canonical HTML, with a test that loads it and checks that the editor reads it back as the new output (or as itself, when the old form is still valid).
+- Keep (or add) a `parseHTML` rule for the old form, still with `priority: 1000`, and make the policy keep accepting its tags, attributes and CSS properties in `spec/content-policy.json`.
+- List the change under `### Breaking` in `CHANGELOG.md` when the output of existing content changes, and bump the minor version (while 0.x) at the next release.
+
 ## Example: a content block in about 30 lines
 
 ```js

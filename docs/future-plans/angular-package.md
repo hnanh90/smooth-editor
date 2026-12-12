@@ -40,6 +40,6 @@ Do it when one of these is true:
 
 - **Toolchain:** about 245 npm packages, with CC-BY-4.0, BlueOak-1.0.0 and MPL-2.0 licences (all build-time only) and three native install scripts (`lmdb`, `msgpackr-extract`, `@parcel/watcher`). Each needs the user's approval. Keep them out of the main workspace if possible, and turn off the CLI cache and those scripts in CI.
 - **TypeScript:** Angular 22 needs `>=6.0 <6.1`, which also limits the TypeScript version used by core.
-- **Maintenance:** each Angular major release needs a check, and the supported range may need to change. Dropping support for an old Angular version is a breaking change after the first release in use (see "No backward compatibility yet" in `CLAUDE.md`).
+- **Maintenance:** each Angular major release needs a check, and the supported range may need to change. Dropping support for an old Angular version is a breaking change (see "Compatibility" in `CLAUDE.md`).
 - **Support:** a package brings issues about Angular versions, SSR and zone setups.
 - The directive is small, so the value is mostly install experience and trust, not code reuse.
