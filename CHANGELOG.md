@@ -4,8 +4,9 @@ All notable changes to SmoothEditor are documented here: the `SmoothEditor` NuGe
 `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` npm packages share one version and one changelog.
 
 The format follows [Keep a Changelog](https://keepachangelog.com/en/1.1.0/), and the project follows
-[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Changes are grouped under Added, Changed, Fixed, Removed and
-Security. An entry starts with its area when it is not general: **Blazor**, **JS**, **React**, **Element** or **Policy**.
+[Semantic Versioning](https://semver.org/spec/v2.0.0.html). Changes are grouped under Added, Changed, Fixed, Removed,
+Security and, for a change that breaks the public surface, Breaking (with the old and the new form). An entry starts
+with its area when it is not general: **Blazor**, **JS**, **React**, **Element** or **Policy**.
 
 Add a line under `## [Unreleased]` with every user-visible change. A release moves that section to
 `## [X.Y.Z] - YYYY-MM-DD` (`npm run bump -- X.Y.Z` sets the versions); the text of the section becomes the notes of the

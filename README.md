@@ -786,7 +786,7 @@ The adapters import neither library, so install the one you use. They are tested
 
 ## Versioning and releases
 
-SmoothEditor follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and while the version is 0.x a minor release may still change the public API. The `SmoothEditor` NuGet package and the npm packages `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` share one version number, released together from one tag. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release; the GitHub release of a tag repeats its section. The release workflow publishes the packages (trusted publishing, no stored tokens) and, for the npm packages, with provenance, so a package page links to the commit and workflow run it was built from; a version published by hand has no provenance. How a release works is in [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
+SmoothEditor follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and while the version is 0.x a minor release may still change the public API; every breaking change is listed under "Breaking" in the changelog, and HTML saved by an earlier version keeps loading. The `SmoothEditor` NuGet package and the npm packages `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` share one version number, released together from one tag. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release; the GitHub release of a tag repeats its section. The release workflow publishes the packages (trusted publishing, no stored tokens) and, for the npm packages, with provenance, so a package page links to the commit and workflow run it was built from; a version published by hand has no provenance. How a release works is in [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ## Develop
 
