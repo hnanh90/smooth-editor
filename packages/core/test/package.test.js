@@ -136,12 +136,45 @@ test('the ./policy export has no Tiptap and works in plain Node (separate proces
   assert.equal(runtimeTarget('./policy'), './dist/policy.js');
   const file = new URL('policy.js', dist);
   assert.doesNotMatch(readFileSync(file, 'utf8'), /@tiptap|prosemirror/);
+  assert.deepEqual(importsOf(readFileSync(file, 'utf8')), [], 'dist/policy.js imports nothing (no sanitizer either)');
   const code = `
-    const { contentPolicy, isAllowedClass, safeUrl, safeLinkUrl } = await import(${JSON.stringify(file.href)});
+    const policy = await import(${JSON.stringify(file.href)});
+    const { contentPolicy, isAllowedClass, safeUrl, safeLinkUrl, toSanitizeHtmlOptions, installDomPurifyHooks } = policy;
     if (contentPolicy.classPrefix !== 'se-' || !contentPolicy.tags.includes('p')) process.exit(3);
-    if (!isAllowedClass('se-x') || safeUrl('javascript:x') !== '' || safeLinkUrl('mailto:a@b.example') === '') process.exit(4);`;
+    if (!isAllowedClass('se-x') || safeUrl('javascript:x') !== '' || safeLinkUrl('mailto:a@b.example') === '') process.exit(4);
+    if (typeof globalThis.document !== 'undefined' || typeof globalThis.window !== 'undefined') process.exit(5);
+    const options = toSanitizeHtmlOptions({ outputMode: 'inline' });
+    if (!options.allowedTags.includes('p') || !options.allowedStyles || typeof options.transformTags['*'] !== 'function') process.exit(6);
+    if (toSanitizeHtmlOptions().allowedAttributes['*'].includes('style')) process.exit(7);
+    const calls = [];
+    const fake = { setConfig: (c) => calls.push(c), addHook: (e, f) => calls.push(e), removeHook: () => {} };
+    if (installDomPurifyHooks(fake) !== fake || calls[0].ALLOWED_TAGS.length === 0 || calls[1] !== 'uponSanitizeAttribute') process.exit(8);
+    let threw = false;
+    try { installDomPurifyHooks({}); } catch (e) { threw = e instanceof TypeError; }
+    if (!threw) process.exit(9);
+    if (Object.keys(policy).sort().join() !== 'contentPolicy,installDomPurifyHooks,isAllowedClass,safeLinkUrl,safeUrl,toSanitizeHtmlOptions') process.exit(10);`;
   const result = spawnSync(process.execPath, ['--input-type=module', '-e', code], { encoding: 'utf8' });
   assert.equal(result.status, 0, result.stderr);
+});
+
+test('the sanitizer adapters reach only dist/policy.js: not the library, standalone, element or RCL bundles', { skip }, () => {
+  // Names and strings that only src/sanitizers.js has (minified bundles keep property names and strings).
+  const markers = ['toSanitizeHtmlOptions', 'installDomPurifyHooks', 'uponSanitizeAttribute', 'allowedSchemesAppliedToAttributes', 'ALLOWED_URI_REGEXP'];
+  const policy = readFileSync(new URL('policy.js', dist), 'utf8');
+  for (const marker of markers) assert.ok(policy.includes(marker), `dist/policy.js has ${marker}`);
+  const bundles = {
+    'dist/index.js': new URL('index.js', dist),
+    'dist/standalone/smooth-editor.js': new URL('standalone/smooth-editor.js', dist),
+    'dist/element.js': new URL('element.js', dist),
+    'dist/standalone/element.js': new URL('standalone/element.js', dist),
+    'dist/content.js': new URL('content.js', dist),
+    'wwwroot/smooth-editor.js': new URL('wwwroot/smooth-editor.js', rcl),
+    'wwwroot/smooth-content.js': new URL('wwwroot/smooth-content.js', rcl),
+  };
+  for (const [name, file] of Object.entries(bundles)) {
+    const code = readFileSync(file, 'utf8');
+    for (const marker of markers) assert.ok(!code.includes(marker), `${name} has no ${marker}`);
+  }
 });
 
 test('the ./content export has no Tiptap and imports without a DOM (separate process)', { skip }, () => {

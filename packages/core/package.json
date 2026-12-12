@@ -89,8 +89,11 @@
     }
   },
   "devDependencies": {
+    "@types/sanitize-html": "2.16.2",
+    "dompurify": "3.5.1",
     "esbuild": "0.28.2",
     "jsdom": "31.0.1",
+    "sanitize-html": "2.18.2",
     "typescript": "6.0.3"
   },
   "publishConfig": {

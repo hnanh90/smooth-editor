@@ -181,9 +181,18 @@ To restyle the editor chrome (toolbar and dialogs), override the `--se-ui-*` var
 
 Selectors that go through a parent (`.dark .se-dialog-backdrop`) do not reach a dialog on `document.body`. JavaScript hosts can pass `dialogContainer` to mount dialogs inside their own scope.
 
-## Sanitizing
+## Sanitizing (.NET / Node)
 
-**Never trust HTML from the browser.** Sanitize it on the server before you save it, and treat stored HTML as sanitized. `SmoothContentPolicy` lists exactly what the editor produces. Here is an example with [Ganss.Xss HtmlSanitizer](https://github.com/mganss/HtmlSanitizer):
+**Never trust HTML from the browser.** Sanitize it on save, on the server, and treat stored HTML as sanitized. The allow-list says exactly what the editor produces: `SmoothContentPolicy` in .NET and `@hnanh90/smooth-editor/policy` in JavaScript, both generated from `packages/core/spec/content-policy.json`. Each example below keeps the editor's tags and attributes, only its `se-*` classes, and only the URLs that pass the editor's URL rule: http(s) URLs and site-relative paths, plus `mailto:` and `tel:` for links. No `javascript:`, no `data:`, no protocol-relative URLs.
+
+Sanitize in the output mode the editor uses:
+
+- **Classes mode** removes every `style` attribute. The `min-width` styles that tables carry go too; the editor writes them back when it loads the HTML.
+- **Inline mode** keeps the CSS properties of the policy. The JavaScript adapters also check the values: they keep only plain values, with no `url(`, `expression(`, escapes, comments or `!important`. The .NET example leaves value checks to HtmlSanitizer, which may keep a value such as `url(https://…)`. Inline mode still allows layout properties such as `position` and `display`, so for HTML from untrusted authors prefer classes mode.
+
+### .NET: HtmlSanitizer
+
+Here is an example with [Ganss.Xss HtmlSanitizer](https://github.com/mganss/HtmlSanitizer):
 
 ```csharp
 using Ganss.Xss;
@@ -216,6 +225,51 @@ sanitizer.FilterUrl += (_, e) =>
 
 > This snippet has not been compiled in this repository, because the build has no NuGet dependency. Check it against the HtmlSanitizer version you use.
 
+### Node: sanitize-html
+
+`toSanitizeHtmlOptions(options)` from `@hnanh90/smooth-editor/policy` returns options for [sanitize-html](https://github.com/apostrophecms/sanitize-html), a new object on each call:
+
+```js
+import sanitizeHtml from 'sanitize-html';
+import { toSanitizeHtmlOptions } from '@hnanh90/smooth-editor/policy';
+
+const options = toSanitizeHtmlOptions({ outputMode: 'inline' }); // toSanitizeHtmlOptions() for classes mode
+const clean = sanitizeHtml(html, options);
+```
+
+Pass the options as they are. If you merge them into your own, keep `transformTags` (it applies the URL, class and CSS rules) and `parser` (entity decoding must stay on).
+
+### DOMPurify
+
+`installDomPurifyHooks(purify, options)` sets up a [DOMPurify](https://github.com/cure53/DOMPurify) instance with `setConfig` and one `uponSanitizeAttribute` hook, and returns the instance:
+
+- Give it an instance of its own. The config and the hook apply to every later `sanitize()` call of that instance, and `sanitize()` then ignores a per-call config: call `purify.sanitize(html)` with no second argument.
+- Calling it again on the same instance replaces its config and hook.
+- `uponSanitizeAttribute` hooks you add before it run first. They cannot keep what it removes (attributes outside the allow-list, rejected values), even with `forceKeepAttr`. One that rewrites `attrName` can skip the cleaning of `class`, `style`, `href` and `src` values; attributes outside the allow-list are still removed. Hooks you add after it, or at other hook points such as `afterSanitizeAttributes`, run later and can undo its work.
+
+In Node, DOMPurify needs a DOM, such as [jsdom](https://github.com/jsdom/jsdom):
+
+```js
+import createDOMPurify from 'dompurify';
+import { JSDOM } from 'jsdom';
+import { installDomPurifyHooks } from '@hnanh90/smooth-editor/policy';
+
+const purify = installDomPurifyHooks(createDOMPurify(new JSDOM('').window), { outputMode: 'inline' });
+const clean = purify.sanitize(html);
+```
+
+In the browser, create a dedicated instance with `createDOMPurify(window)`, for example to clean imported HTML before you show it. The server still sanitizes what it stores.
+
+```js
+import createDOMPurify from 'dompurify';
+import { installDomPurifyHooks } from '@hnanh90/smooth-editor/policy';
+
+const purify = installDomPurifyHooks(createDOMPurify(window)); // classes mode
+const clean = purify.sanitize(html);
+```
+
+The adapters import neither library, so install the one you use. They are tested with sanitize-html 2.18 and DOMPurify 3.5: `packages/core/test/sanitizers.test.js` runs the editor's output (both modes) and a set of attacks through both. The two adapters and the .NET example apply the same rules to tags, attributes, classes and URLs; only the JavaScript adapters check CSS values. Their output can differ in details, such as the text left over from removed elements.
+
 ## Develop
 
 ```
@@ -231,6 +285,7 @@ packages/core/          editor core (Tiptap); `npm run build` writes into src/Sm
   src/blocks/           one file per block + index.js registry
   src/enums.js          value lists (from spec/enums.json)
   src/policy.js         sanitizer allow-list for Node (from spec/content-policy.json; the ./policy export)
+  src/sanitizers.js     toSanitizeHtmlOptions() and installDomPurifyHooks() (re-exported by policy.js only)
   src/theme.js          default theme (inline mode) and themeToCssVariables()
   src/inline.js         inline-style rules (inline mode)
   src/content.js        enhanceSliders() for public pages (the ./content export)
@@ -345,7 +400,7 @@ Setting `value` and a form reset fire no event. Changing `output-mode`, or `them
 
 Native `input` and `change` events from inside the editor (the editing surface, the toolbar `<select>`) stop at the element, so listeners on it or on its form see only its own events: listen on `<smooth-editor>`. Listeners in the capture phase on a parent still see them.
 
-**Forms.** The editor HTML, in the chosen output mode, is posted under `name`; an empty editor posts an empty value. Reset returns to the `value` attribute (or empty), and the browser restores the value when the user comes back to the page where it supports form state restore. The form value updates after each change, on blur, and in the form's `submit` event, so a submit button, Enter or `form.requestSubmit()` while the user types includes the last keystrokes. `form.submit()` fires no `submit` event, and a script that builds `new FormData(form)` outside a submit, can miss up to `change-delay` ms of typing: call `form.requestSubmit()` instead of `form.submit()`, or read `el.value`. **Sanitize the posted HTML on the server**, as described in [Sanitizing](#sanitizing).
+**Forms.** The editor HTML, in the chosen output mode, is posted under `name`; an empty editor posts an empty value. Reset returns to the `value` attribute (or empty), and the browser restores the value when the user comes back to the page where it supports form state restore. The form value updates after each change, on blur, and in the form's `submit` event, so a submit button, Enter or `form.requestSubmit()` while the user types includes the last keystrokes. `form.submit()` fires no `submit` event, and a script that builds `new FormData(form)` outside a submit, can miss up to `change-delay` ms of typing: call `form.requestSubmit()` instead of `form.submit()`, or read `el.value`. **Sanitize the posted HTML on the server**, as described in [Sanitizing](#sanitizing-net--node).
 
 **Styling.** `smooth-editor.css` makes the tag a block and, until the script defines it, reserves the editor's height. Set `--se-min-height` on the element (not only `min-height`) for an exact reserve. `--se-*` and `--se-ui-*` work on the element or any parent; `theme` sets the content variables on the editor frame. Dialogs are added to `document.body` unless you set `dialogContainer` (keep it outside the form: the badge dialog has named radio buttons). In a shadow root, load both stylesheets in that shadow root, and in the document too for the dialogs (or use `dialogContainer`).
 
