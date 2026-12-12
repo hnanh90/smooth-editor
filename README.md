@@ -28,8 +28,6 @@ Vue and Angular have no package of their own: they use `<smooth-editor>` directl
 
 All three packages share one version number. While it is 0.x, a minor release may still change the public API (see [Versioning and releases](#versioning-and-releases)).
 
-> **Not published yet.** 0.1.0 is the first release and is not on NuGet or npm yet, so the install commands above work only after it is out. Until then, build the packages from this repository: [Try an unreleased build](CONTRIBUTING.md#try-an-unreleased-build) in CONTRIBUTING shows how.
-
 ## Blazor
 
 The editor targets Blazor Server and Blazor Web Apps that use server rendering, on .NET 10. The package bundles the editor, so your app needs no npm.
