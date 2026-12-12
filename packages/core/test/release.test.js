@@ -323,12 +323,15 @@ test('notes fails without a dated section, and falls back to [Unreleased] only f
   assert.throws(() => notes(dir, '0.1.0'), /does not exist/);
 });
 
-test('the repository CHANGELOG starts with [Unreleased] and has text', () => {
+test('the repository CHANGELOG starts with [Unreleased] and the core version has dated text', () => {
   const sections = parseChangelog(read(root, 'CHANGELOG.md'));
   assert.equal(sections[0].name, 'Unreleased');
   assert.equal(sections[0].date, null);
-  assert.ok(sections[0].body.length > 100, 'the 0.1.0 text');
-  assert.equal(notes(root, 'x', { unreleasedOk: true }), sections[0].body);
+  const version = JSON.parse(read(root, 'packages/core/package.json')).version;
+  const released = sections.find((s) => s.name === version);
+  assert.ok(released?.date, `the [${version}] section is dated`);
+  assert.ok(released.body.length > 100, 'the release text');
+  assert.equal(notes(root, version), released.body);
 });
 
 // --- packed files: tarballs and the .nupkg ---------------------------------------------------------

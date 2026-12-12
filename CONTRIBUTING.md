@@ -35,7 +35,7 @@ See [README.md](README.md#develop) for how the project is laid out.
 
 ### Try an unreleased build
 
-Until a version is on NuGet and npm (or to test a change in your own app), use the repository's build:
+To test a change in your own app before it is released, use the repository's build:
 
 - **Blazor, project reference.** Build the editor first (`npm install && npm run build`) only if you changed `packages/core/`; the built files under `src/SmoothEditor/wwwroot` are committed. Then in your app's project file:
 
