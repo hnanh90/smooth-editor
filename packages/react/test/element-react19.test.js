@@ -1,5 +1,5 @@
-// React 19's direct use of <smooth-editor> (@hnanh90/smooth-editor/element, built in packages/core/dist), as the README
-// describes it: with the element registered before the first render, React sets objects and functions as properties
+// React 19's direct use of <smooth-editor> (@hnanh90/smooth-editor/element, built in packages/core/dist), as the README's React
+// section describes it: with the element registered before the first render, React sets objects and functions as properties
 // and passes the element's own input/change CustomEvents to onInput/onChange. Registering it after the render loses
 // them (checked in a child process, where the element is not defined yet).
 import { test } from 'node:test';

@@ -26,6 +26,8 @@ const CORE = 'packages/core';
 const ANGULAR_SAMPLE = 'samples/web/angular';
 const CSPROJ = 'src/SmoothEditor/SmoothEditor.csproj';
 const CHANGELOG = 'CHANGELOG.md';
+/** The README of the NuGet package (packed as README.md; the root README is the full documentation, not packed). */
+const NUGET_README = 'src/SmoothEditor/README.md';
 /** Documents with version strings in install and CDN examples (the ones that exist are scanned). */
 const DOC_FILES = ['README.md', 'packages/core/README.md', 'packages/react/README.md', 'src/SmoothEditor/README.md'];
 const DEP_FIELDS = ['dependencies', 'devDependencies', 'peerDependencies', 'optionalDependencies'];
@@ -295,9 +297,9 @@ function walk(dir, prefix = '') {
 
 /**
  * What each npm tarball must contain (sorted, relative to the package root), by package name, plus its file name:
- * the core ships dist/ (the licence files are in it) and package.json; the React wrapper ships index.js, index.d.ts,
- * package.json, and the repository's LICENSE and NOTICE (copied in by its prepack script). The pack test and the
- * release workflow check against this one list. The core's dist/ must be built.
+ * the core ships dist/ (the licence files are in it), its README.md and package.json; the React wrapper ships
+ * index.js, index.d.ts, its README.md, package.json, and the repository's LICENSE and NOTICE (copied in by its prepack
+ * script). The pack test and the release workflow check against this one list. The core's dist/ must be built.
  */
 export function expectedPackFiles(repo) {
   const result = {};
@@ -305,8 +307,8 @@ export function expectedPackFiles(repo) {
     const { version } = readJson(repo, `${dir}/package.json`);
     const files =
       dir === CORE
-        ? [...walk(file(repo, `${dir}/dist`)).map((f) => `dist/${f}`), 'package.json']
-        : ['LICENSE', 'NOTICE', 'index.d.ts', 'index.js', 'package.json'];
+        ? [...walk(file(repo, `${dir}/dist`)).map((f) => `dist/${f}`), 'README.md', 'package.json']
+        : ['LICENSE', 'NOTICE', 'README.md', 'index.d.ts', 'index.js', 'package.json'];
     result[name] = { dir, version, tarball: TARBALLS[dir](version), files: files.sort() };
   }
   return result;
@@ -414,9 +416,11 @@ export const normalizeRepoUrl = (url) => url.replace(/^git\+/, '').replace(/\.gi
  * Problems found in `dir`, where the release workflow packed the npm tarballs and the .nupkg:
  * - each npm tarball exists under its name (hnanh90-smooth-editor-<v>.tgz, hnanh90-smooth-editor-react-<v>.tgz), holds
  *   exactly the files of expectedPackFiles, and its package.json has the right name and version; the licence files in
- *   the tarballs equal the repository's (the React tarball's come from prepack, which npm may not have run);
- * - SmoothEditor.<v>.nupkg exists, carries the README, LICENSE, NOTICE, THIRD-PARTY-NOTICES.md and the library, and its
- *   .nuspec has the version, the repository URL (the npm packages' one) and, with `commit`, that commit.
+ *   the tarballs equal the repository's (the React tarball's come from prepack, which npm may not have run), and
+ *   each tarball's README.md is its package's README;
+ * - SmoothEditor.<v>.nupkg exists, carries the README (the NuGet one, src/SmoothEditor/README.md, not the root
+ *   README), LICENSE, NOTICE, THIRD-PARTY-NOTICES.md and the library, and its .nuspec has the version, the repository
+ *   URL (the npm packages' one) and, with `commit`, that commit.
  */
 export function verifyArtifacts(repo, dir, { commit } = {}) {
   const problems = [];
@@ -447,13 +451,17 @@ export function verifyArtifacts(repo, dir, { commit } = {}) {
         problems.push(`${expected.tarball}: ${licenceFolder}${licence} differs from the repository's ${licence}`);
       }
     }
+    const packedReadme = files.get('README.md');
+    if (packedReadme && !packedReadme.equals(fs.readFileSync(file(repo, `${expected.dir}/README.md`)))) {
+      problems.push(`${expected.tarball}: README.md differs from ${expected.dir}/README.md`);
+    }
   }
 
   const nupkg = path.join(dir, `SmoothEditor.${core.version}.nupkg`);
   if (!fs.existsSync(nupkg)) problems.push(`SmoothEditor.${core.version}.nupkg: not found in ${dir}`);
   else {
     try {
-      problems.push(...verifyNupkg(fs.readFileSync(nupkg), core, commit));
+      problems.push(...verifyNupkg(repo, fs.readFileSync(nupkg), core, commit));
     } catch (e) {
       problems.push(`SmoothEditor.${core.version}.nupkg: ${e.message}`);
     }
@@ -475,11 +483,14 @@ const NUPKG_FILES = [
   'staticwebassets/smooth-content.css',
 ];
 
-function verifyNupkg(bytes, core, commit) {
+function verifyNupkg(repo, bytes, core, commit) {
   const problems = [];
   const label = `SmoothEditor.${core.version}.nupkg`;
   const entries = readZip(bytes);
   for (const f of NUPKG_FILES) if (!entries.has(f)) problems.push(`${label}: missing ${f}`);
+  if (entries.has('README.md') && !entries.get('README.md')().equals(fs.readFileSync(file(repo, NUGET_README)))) {
+    problems.push(`${label}: README.md differs from ${NUGET_README}`);
+  }
   if (!entries.has('SmoothEditor.nuspec')) return problems;
   const nuspec = entries.get('SmoothEditor.nuspec')().toString('utf8');
   const tag = (name) => new RegExp(`<${name}>([^<]*)</${name}>`).exec(nuspec)?.[1];

@@ -1,6 +1,6 @@
 # SmoothEditor
 
-A block-based rich text editor for Blazor. The editing core is [Tiptap](https://tiptap.dev) (MIT), bundled into the package, so your app needs no npm.
+A block-based rich text editor for the web, with first-class support for Blazor. The editing core is [Tiptap](https://tiptap.dev) (MIT). The NuGet package and the standalone builds bundle it, so a Blazor app needs no npm.
 
 It writes clean, predictable HTML, either with `se-*` classes or with the styles inlined, and it comes with these blocks:
 
@@ -16,27 +16,33 @@ It writes clean, predictable HTML, either with `se-*` classes or with the styles
 
 Headings (H2–H4), bold, italic, underline, strike, inline code, links, lists, quotes and dividers are built in.
 
-The editor targets Blazor Server and Blazor Web Apps that use server rendering, on .NET 10.
+## Packages
 
----
+| Package | What it is | Install |
+|---|---|---|
+| [`SmoothEditor`](https://www.nuget.org/packages/SmoothEditor) (NuGet) | `<SmoothEditor>` and `<SmoothContent>` for Blazor Server and Blazor Web Apps, and the sanitizer allow-list for C#. See [Blazor](#blazor). | `dotnet add package SmoothEditor` |
+| [`@hnanh90/smooth-editor`](https://www.npmjs.com/package/@hnanh90/smooth-editor) (npm) | The framework-free core: `createEditor()`, the `<smooth-editor>` custom element, standalone and CDN builds, TypeScript types, the sanitizer allow-list and adapters (`/policy`), and the slider script for public pages (`/content`). See [JavaScript](#javascript), [Web Component](#web-component) and [TypeScript](#typescript). | `npm i @hnanh90/smooth-editor` |
+| [`@hnanh90/smooth-editor-react`](https://www.npmjs.com/package/@hnanh90/smooth-editor-react) (npm) | `<SmoothEditor>`, a React component over `createEditor()`. See [React](#react). | `npm i @hnanh90/smooth-editor-react @hnanh90/smooth-editor` |
 
-## Install
+Vue and Angular have no package of their own: they use `<smooth-editor>` directly. See [Vue](#vue) (with `v-model`) and [Angular](#angular) (with a `ControlValueAccessor` directive you copy). To sanitize what the editor saves, see [Sanitizing (.NET / Node)](#sanitizing-net--node).
 
-### Option A: project reference
+All three packages share one version number. While it is 0.x, a minor release may still change the public API (see [Versioning and releases](#versioning-and-releases)).
 
-```xml
-<ProjectReference Include="..\..\smooth-editor\src\SmoothEditor\SmoothEditor.csproj" />
-```
+> **Not published yet.** 0.1.0 is the first release and is not on NuGet or npm yet, so the install commands above work only after it is out. Until then, build the packages from this repository: [Try an unreleased build](CONTRIBUTING.md#try-an-unreleased-build) in CONTRIBUTING shows how.
 
-### Option B: NuGet package (local feed)
+## Blazor
+
+The editor targets Blazor Server and Blazor Web Apps that use server rendering, on .NET 10. The package bundles the editor, so your app needs no npm.
+
+### Install
 
 ```powershell
-dotnet pack src/SmoothEditor -c Release -o D:\NuGetLocal
-dotnet nuget add source D:\NuGetLocal --name local     # once
-dotnet add package SmoothEditor --version 0.1.0
+dotnet add package SmoothEditor
 ```
 
-## Set up
+The package has no NuGet dependencies: it uses the ASP.NET Core shared framework that your app already references.
+
+### Set up
 
 In `App.razor` (or your layout), add:
 
@@ -62,7 +68,7 @@ In `_Imports.razor`, add:
 @using Smooth
 ```
 
-## Write
+### Write
 
 The editor needs an interactive render mode:
 
@@ -84,7 +90,7 @@ The editor needs an interactive render mode:
     {
         // Value updates 300 ms after typing stops and on blur. Flush before saving:
         _article.Body = await _editor!.GetHtmlAsync();
-        _article.Body = _sanitizer.Sanitize(_article.Body);   // always sanitize on the server, see below
+        _article.Body = _sanitizer.Sanitize(_article.Body);   // always sanitize on the server, see Sanitizing
         …
     }
 
@@ -104,9 +110,9 @@ The editor needs an interactive render mode:
 | Parameter | Default | |
 |---|---|---|
 | `Value` / `ValueChanged` | | Supports `@bind-Value`. Works inside `EditForm`. |
-| `OutputMode` | `Classes` | `Classes` or `Inline`, see below. |
+| `OutputMode` | `Classes` | `Classes` or `Inline`, see [Output modes](#output-modes). |
 | `Blocks` | `SmoothBlocks.All` | For example `SmoothBlocks.Badge \| SmoothBlocks.Steps`. |
-| `Theme` | `null` | A `SmoothTheme`, see below. |
+| `Theme` | `null` | A `SmoothTheme`, see [Theming](#theming). |
 | `Labels` | English | `SmoothEditorLabels.Vietnamese`, or your own: `SmoothEditorLabels.English with { Badge = "Tag" }`. |
 | `Placeholder` | | |
 | `ReadOnly` | `false` | |
@@ -133,7 +139,7 @@ Keyboard and editing notes:
 - **Inserting next to a block:** when a block (an image grid, a slider) or a badge is selected, a block inserted from a dialog goes after it instead of replacing it (after a badge, the paragraph is split there). A new image grid or slider at the end of a table cell (or of the article) gets an empty line under it, with the cursor there.
 - **Dialogs:** Enter in a text field saves, Esc cancels. Editing an existing link shows **Remove** to unlink it.
 
-## Display
+### Display
 
 ```razor
 <SmoothContent Html="@article.Body" />
@@ -141,10 +147,22 @@ Keyboard and editing notes:
 
 `SmoothContent` works in every render mode, including static SSR. It does **not** sanitize the HTML; pass HTML that you sanitized when you saved it.
 
+### Limitations
+
+- The editor runs only in an interactive server render mode. Blazor WebAssembly is not supported by the package. To try it, reference the project instead of the NuGet package (see [Try an unreleased build](CONTRIBUTING.md#try-an-unreleased-build)) and replace the `FrameworkReference` in `SmoothEditor.csproj` with a `Microsoft.AspNetCore.Components.Web` package reference; a NuGet package cannot be changed that way.
+- `Blocks` changes after start only narrow the toolbar; blocks that were not loaded at start stay unavailable.
+- `ChangeDelay` is read at start.
+- If a dialog closes while an upload runs, the upload already in your handler finishes and its file may stay stored unused.
+- Images are referenced by URL. Where files are stored is up to your `OnUploadImage`.
+- Column tables (**Columns** style): in **Inline** output they wrap by width (each column at least 180px) instead of stacking at a fixed phone width; they ignore merged cells (each cell takes one equal column); image-grid breakpoints follow the screen width, not the cell; screen readers still announce them as tables. A table inside a table only comes from pasted HTML. Tab in the last cell adds a row.
+- Image and link URLs must use an ASCII host name: write internationalised domain names in their `xn--` form (`https://xn--bcher-kva.example/`, not `https://bücher.example/`). In pasted or loaded HTML, a link whose URL does not follow this rule becomes plain text, and an image with such a URL is removed.
+
 ## Output modes
 
 - **`Classes`** (recommended): smallest HTML. The page that shows the content loads `smooth-content.css`, so changing that file (or the theme) restyles every article at once.
 - **`Inline`**: each element also gets a `style` attribute, so the HTML keeps its look where your CSS is not loaded (another site, a newsletter, a CMS). It keeps the classes too, so the HTML can still be edited. Some details are simplified because inline styles cannot use media queries or `::before`: steps fall back to plain numbers, and slider buttons need `smooth-content.js`. A theme change only affects content saved after the change.
+
+In JavaScript, pass `outputMode: 'classes'` or `'inline'` to `createEditor()` (or set the `output-mode` attribute of `<smooth-editor>`); `setOptions({ outputMode })` switches a running editor, and `getHtml()` then returns the other mode.
 
 ## Theming
 
@@ -181,198 +199,176 @@ To restyle the editor chrome (toolbar and dialogs), override the `--se-ui-*` var
 
 Selectors that go through a parent (`.dark .se-dialog-backdrop`) do not reach a dialog on `document.body`. JavaScript hosts can pass `dialogContainer` to mount dialogs inside their own scope.
 
-## Sanitizing (.NET / Node)
+In JavaScript, the same theme is a plain object (every key optional; a value that is unsafe in CSS, such as one with `;` or `{`, is ignored):
 
-**Never trust HTML from the browser.** Sanitize it on save, on the server, and treat stored HTML as sanitized. The allow-list says exactly what the editor produces: `SmoothContentPolicy` in .NET and `@hnanh90/smooth-editor/policy` in JavaScript, both generated from `packages/core/spec/content-policy.json`. Each example below keeps the editor's tags and attributes, only its `se-*` classes, and only the URLs that pass the editor's URL rule: http(s) URLs and site-relative paths, plus `mailto:` and `tel:` for links. No `javascript:`, no `data:`, no protocol-relative URLs.
-
-Sanitize in the output mode the editor uses:
-
-- **Classes mode** removes every `style` attribute. The `min-width` styles that tables carry go too; the editor writes them back when it loads the HTML.
-- **Inline mode** keeps the CSS properties of the policy. The JavaScript adapters also check the values: they keep only plain values, with no `url(`, `expression(`, escapes, comments or `!important`. The .NET example leaves value checks to HtmlSanitizer, which may keep a value such as `url(https://…)`. Inline mode still allows layout properties such as `position` and `display`, so for HTML from untrusted authors prefer classes mode.
-
-### .NET: HtmlSanitizer
-
-Here is an example with [Ganss.Xss HtmlSanitizer](https://github.com/mganss/HtmlSanitizer):
-
-```csharp
-using Ganss.Xss;
-using Smooth;
-
-var sanitizer = new HtmlSanitizer();
-sanitizer.AllowedTags.Clear();
-sanitizer.AllowedTags.UnionWith(SmoothContentPolicy.AllowedTags);
-sanitizer.AllowedAttributes.Clear();
-sanitizer.AllowedAttributes.UnionWith(SmoothContentPolicy.AllowedAttributes);
-sanitizer.AllowedSchemes.Clear();
-sanitizer.AllowedSchemes.UnionWith(SmoothContentPolicy.AllowedSchemes);
-sanitizer.AllowedCssProperties.Clear();                       // Inline mode only;
-sanitizer.AllowedCssProperties.UnionWith(SmoothContentPolicy.AllowedCssProperties); // in Classes mode, drop "style" from AllowedAttributes instead
-sanitizer.AllowDataAttributes = false;                        // only the data-* listed in AllowedAttributes
-
-// Keep only the editor's se-* classes. A non-empty AllowedClasses list switches class filtering on.
-sanitizer.AllowedClasses.Add("se-content");
-sanitizer.RemovingCssClass += (_, e) => e.Cancel = SmoothContentPolicy.IsAllowedClass(e.CssClass);
-
-// Apply the editor's URL rule too. AllowedSchemes alone keeps relative URLs such as //evil.example/x.
-sanitizer.FilterUrl += (_, e) =>
-{
-    var allowed = string.Equals(e.Tag?.TagName, "img", StringComparison.OrdinalIgnoreCase)
-        ? SmoothContentPolicy.IsAllowedImageSrc(e.OriginalUrl)
-        : SmoothContentPolicy.IsAllowedLinkHref(e.OriginalUrl);
-    if (!allowed) e.SanitizedUrl = null;   // removes the attribute
+```js
+const theme = {
+  text: '#2b1d14',
+  accent: '#8a4b20',
+  radius: '6px',
+  font: "'Be Vietnam Pro', sans-serif",
+  variants: { success: { bg: '#e7efe1', fg: '#2c4a34', border: '#c8d9bd' } },
 };
+
+createEditor(element, { theme });       // or the `theme` property of <smooth-editor>
 ```
 
-> This snippet has not been compiled in this repository, because the build has no NuGet dependency. Check it against the HtmlSanitizer version you use.
+`themeToCssVariables(theme)` returns the same `--se-*` variables as a `style` string, for a page of your own that shows content: `<div class="se-content" style="…">`. The keys are `text`, `muted`, `border`, `borderStrong`, `surface`, `surfaceAlt`, `accent`, `radius`, `font`, `monoFont`, `gap` and `variants`; `DEFAULT_THEME` holds the defaults.
 
-### Node: sanitize-html
+## JavaScript
 
-`toSanitizeHtmlOptions(options)` from `@hnanh90/smooth-editor/policy` returns options for [sanitize-html](https://github.com/apostrophecms/sanitize-html), a new object on each call:
+`@hnanh90/smooth-editor` is the editor without Blazor: the same blocks, toolbar, dialogs and HTML output, behind `createEditor(element, options)`. It is plain ES modules and needs no framework. The [Web Component](#web-component), [React](#react), [Vue](#vue) and [Angular](#angular) sections build on it.
+
+### Install and styles
+
+```bash
+npm i @hnanh90/smooth-editor
+```
 
 ```js
-import sanitizeHtml from 'sanitize-html';
-import { toSanitizeHtmlOptions } from '@hnanh90/smooth-editor/policy';
-
-const options = toSanitizeHtmlOptions({ outputMode: 'inline' }); // toSanitizeHtmlOptions() for classes mode
-const clean = sanitizeHtml(html, options);
+import '@hnanh90/smooth-editor/styles/smooth-content.css';  // the look of the content: every page that shows or edits it
+import '@hnanh90/smooth-editor/styles/smooth-editor.css';   // the toolbar, the dialogs and the frame: pages with the editor
+import { createEditor } from '@hnanh90/smooth-editor';
 ```
 
-Pass the options as they are. If you merge them into your own, keep `transformTags` (it applies the URL, class and CSS rules) and `parser` (entity decoding must stay on).
+Importing a module touches no DOM, so it is safe in server-rendered code; the editor builds its DOM when you create it. The package has these entries (each with TypeScript types):
 
-### DOMPurify
+| Entry | What it gives you |
+|---|---|
+| `@hnanh90/smooth-editor` | `createEditor()`, `defineSmoothEditor()`, `locales`, `DEFAULT_THEME`, `themeToCssVariables()`, `contentPolicy`, `safeUrl()`, `safeLinkUrl()` |
+| `@hnanh90/smooth-editor/element` | Registers `<smooth-editor>` on import (see [Web Component](#web-component)) |
+| `@hnanh90/smooth-editor/standalone` | The same as the main entry, as one self-contained file (Tiptap included) |
+| `@hnanh90/smooth-editor/standalone/element` | Registers `<smooth-editor>` from the standalone build |
+| `@hnanh90/smooth-editor/policy` | The sanitizer allow-list and the adapters for sanitize-html and DOMPurify, with no DOM and no Tiptap (see [Sanitizing](#sanitizing-net--node)) |
+| `@hnanh90/smooth-editor/content` | `enhanceSliders()` and `contentLocales`, for pages that show content |
+| `@hnanh90/smooth-editor/locales/en`, `/locales/vi` | One built-in set of UI texts each |
+| `@hnanh90/smooth-editor/styles/smooth-content.css`, `/styles/smooth-editor.css` | The two stylesheets |
+| `@hnanh90/smooth-editor/vue` | Types only, for typed Vue templates (see [Vue](#vue)) |
 
-`installDomPurifyHooks(purify, options)` sets up a [DOMPurify](https://github.com/cure53/DOMPurify) instance with `setConfig` and two hooks (`uponSanitizeAttribute` and `afterSanitizeAttributes`), and returns the instance:
-
-- Give it an instance of its own. The config and the hooks apply to every later `sanitize()` call of that instance, and `sanitize()` then ignores a per-call config: call `purify.sanitize(html)` with no second argument.
-- Calling it again on the same instance replaces its config and hooks.
-- Hooks you add before it run first. They cannot keep what it removes (attributes outside the allow-list, rejected values), even with `forceKeepAttr` or by rewriting `attrName`: the `afterSanitizeAttributes` hook checks every attribute again by its real name. Hooks you add after it run later and can undo its work.
-
-In Node, DOMPurify needs a DOM, such as [jsdom](https://github.com/jsdom/jsdom):
+### Create an editor
 
 ```js
-import createDOMPurify from 'dompurify';
-import { JSDOM } from 'jsdom';
-import { installDomPurifyHooks } from '@hnanh90/smooth-editor/policy';
+import { createEditor } from '@hnanh90/smooth-editor';
 
-const purify = installDomPurifyHooks(createDOMPurify(new JSDOM('').window), { outputMode: 'inline' });
-const clean = purify.sanitize(html);
+const editor = createEditor(document.querySelector('#editor'), {
+  html: storedHtml,                       // the initial content
+  labels: 'vi',                           // 'en' (default) or 'vi', or your own texts
+  placeholder: 'Start writing…',
+  minHeight: 320,
+  onChange: (html) => saveDraft(html),    // after the user pauses for changeDelay, and on blur
+});
+
+const html = editor.getHtml();            // the current HTML, in the chosen output mode
+editor.destroy();                         // removes the editor from the element
 ```
 
-In the browser, create a dedicated instance with `createDOMPurify(window)`, for example to clean imported HTML before you show it. The server still sanitizes what it stores.
+`createEditor` throws when the element is not an `Element` or already hosts an editor. Sanitize the HTML on your server before you store it (see [Sanitizing](#sanitizing-net--node)). `samples/web/vanilla/index.html` is a complete page.
+
+### Options
+
+| Option | Default | |
+|---|---|---|
+| `html` | empty | The initial HTML. |
+| `outputMode` | `'classes'` | `'classes'` or `'inline'`, see [Output modes](#output-modes). |
+| `blocks` | every block | An array of `badge`, `callout`, `steps`, `imageGrid`, `slider`, `table`, `media`. Unknown names are dropped. The blocks load at start; later changes only narrow the toolbar. |
+| `placeholder` | none | |
+| `theme` | default theme | A partial theme, see [Theming](#theming). |
+| `labels` | `'en'` | `'en'`, `'vi'`, or an object of texts merged over English (`{ ...locales.vi, save: 'Lưu' }`). |
+| `readOnly` | `false` | |
+| `minHeight` | none | Built-in toolbar only: a number (px) or a CSS length, set as `--se-min-height` on the frame. A value that fails the theme's safety rule is ignored. |
+| `changeDelay` | `300` | Milliseconds between the last edit and `onChange`. |
+| `toolbar` | `'builtin'` | `'builtin'`, `false` (no toolbar) or your own toolbar element (see below). Fixed at start. |
+| `dialogContainer` | `document.body` | Where the built-in dialogs mount. Mount them inside your own scope to reach them with selectors such as `.dark .se-dialog-backdrop`. |
+| `uploadImage` | none | `(file, { signal }) => url`. Turns on **Upload** in the image grid, slider and media dialogs. Return a URL (`https://…` or `/path`) or `null` when it failed; `signal` aborts when the dialog closes. |
+| `requireAltText` | `true` | The image dialogs refuse images that have no alt text. |
+| `maxUploadBytes` | 10 MB | Checked on the picked file, before `uploadImage`. |
+| `onOpenDialog` | none | Shows your own dialogs, see below. Fixed at start. |
+| `onChange(html)`, `onDirty()`, `onFocus()`, `onBlur()` | none | `onDirty` runs just before `onChange`. Neither runs for `setHtml()`. Fixed at start. |
+
+`setOptions()` changes `outputMode`, `theme`, `readOnly`, `labels`, `placeholder`, `blocks`, `minHeight`, `changeDelay` (from the next edit), `dialogContainer` (from the next dialog), `requireAltText`, `maxUploadBytes` and `uploadImage` on a running editor. Other keys are ignored.
+
+### The editor instance
+
+| Method | |
+|---|---|
+| `getHtml()` | The current HTML (`''` for an empty document). |
+| `setHtml(html)` | Replaces the content. It fires no `onChange`, drops a pending change and closes an open dialog. |
+| `setOptions(options)` | See above. |
+| `run(command, arg)` | Runs a toolbar command (`'bold'`, `'heading'` with `2`, `3` or `4`, `'undo'`, …). Returns `false` when it did not apply. |
+| `openDialog(type)` | Opens the dialog for `link`, `badge`, `imageGrid`, `slider`, `media` or `table`, as the toolbar button does. Tables are inserted this way. |
+| `focus()` | |
+| `destroy()` | Idempotent. After it, every method does nothing (or returns `''` or `false`). |
+
+### Your own toolbar and dialogs
+
+**Toolbar.** Pass `toolbar: element` to adopt markup you render yourself (a framework template, for example): buttons with `data-se-cmd` (a command) or `data-se-dialog` (a dialog type), `data-se-arg`, `data-se-active` (the state that sets `is-active` and `aria-pressed`) and `data-se-when` (the state that shows the element). The editor wires the clicks and keeps `is-active`, `aria-pressed` and `hidden` up to date, so do not set those yourself. With an adopted toolbar there is no built-in frame: wrap the toolbar and the editor element in your own `div.se-editor`. The [React](#react) and [Vue](#vue) sections show it in a framework, and `samples/web/react/src/Toolbar.tsx` has the full list of buttons.
+
+**Dialogs.** `onOpenDialog(type, attrs, ctx)` receives each dialog before the built-in one opens. Return `true` when you show your own; any other return opens the built-in dialog. Call `ctx.apply(values)`, `ctx.remove()` or `ctx.cancel()`, and close your dialog when `ctx.signal` aborts:
 
 ```js
-import createDOMPurify from 'dompurify';
-import { installDomPurifyHooks } from '@hnanh90/smooth-editor/policy';
-
-const purify = installDomPurifyHooks(createDOMPurify(window)); // classes mode
-const clean = purify.sanitize(html);
+createEditor(element, {
+  onOpenDialog(type, attrs, ctx) {
+    if (type !== 'link') return false;   // the other types open the built-in dialogs
+    openMyLinkDialog(attrs.href, (href) => ctx.apply({ href }), () => ctx.cancel(), ctx.signal);
+    return true;
+  },
+});
 ```
 
-The adapters import neither library, so install the one you use. They are tested with sanitize-html 2.18 and DOMPurify 3.5: `packages/core/test/sanitizers.test.js` runs the editor's output (both modes) and a set of attacks through both. The two adapters and the .NET example apply the same rules to tags, attributes, classes and URLs; only the JavaScript adapters check CSS values. Their output can differ in details, such as the text left over from removed elements.
+The types are `link`, `badge`, `imageGrid`, `slider`, `media` and `table`. A `table` dialog receives `{ layout, columns, rows, header }` when inserting, and `{ layout, header }` when editing (where `header` may be left out to keep the first row as it is). A link `href` has to pass `safeLinkUrl()` or the link is removed, and image URLs have to pass `safeUrl()`. [TypeScript](#typescript) shows the typed form.
 
-## Develop
+### CDN and plain HTML
 
-```
-package.json            npm workspace root: run every npm command here
-CHANGELOG.md            one changelog for all packages (Keep a Changelog)
-.github/workflows/      ci.yml (also run by release.yml), angular-sample.yml, release.yml (tag: publish npm and NuGet)
-packages/core/          editor core (Tiptap); `npm run build` writes into src/SmoothEditor/wwwroot and packages/core/dist
-  src/editor.js         createEditor(): the framework-free editor (toolbar, dialogs, events)
-  src/blazor-adapter.js create / getHtml / setHtml / setOptions / uploadResult (called from Blazor)
-  src/index.js          public entry of the npm and standalone builds
-  src/element.js        <smooth-editor>: defineSmoothEditor()
-  src/element-auto.js   the ./element entries: registers <smooth-editor> on import
-  src/commands.js       toolbar commands and active states
-  src/ui/               toolbar, icons and every dialog (plain DOM)
-  src/blocks/           one file per block + index.js registry
-  src/enums.js          value lists (from spec/enums.json)
-  src/policy.js         sanitizer allow-list for Node (from spec/content-policy.json; the ./policy export)
-  src/sanitizers.js     toSanitizeHtmlOptions() and installDomPurifyHooks() (re-exported by policy.js only)
-  src/theme.js          default theme (inline mode) and themeToCssVariables()
-  src/inline.js         inline-style rules (inline mode)
-  src/content.js        enhanceSliders() for public pages (the ./content export)
-  src/content-auto.js   smooth-content.js: runs enhanceSliders() on the page
-  locales/              UI labels (en.json, vi.json); locales/content/ for smooth-content.js
-  spec/                 enums.json, content-policy.json, url-vectors.json, theme-vectors.json (shared with C#)
-  styles/               smooth-content.css and smooth-editor.css (sources; the build copies them)
-  types/                hand-written .d.ts of the public API (the build copies them to dist/types and
-                        generates the label and enum types from the JSON)
-  dist/                 standalone and library builds, the element entries, locales/ (one module per
-                        locale) and types/ (not committed)
-  test/                 JS tests (node:test + jsdom): `npm test`; test/types/ holds the TypeScript checks
-packages/react/         @hnanh90/smooth-editor-react: <SmoothEditor> over createEditor() (index.js, index.d.ts; no build);
-                        test/ holds its tests, React 19 with <smooth-editor>, and the tsc checks of index.d.ts
-scripts/                gen-dotnet.mjs (`npm run gen`), notices.mjs, serve.mjs, package-files.mjs (LICENSE and NOTICE
-                        in the React tarball), release.mjs (`npm run bump`, `npm run release:check`)
-src/SmoothEditor/       Razor Class Library (the NuGet package)
-  SmoothEditor.razor    wrapper, mount element and hidden upload inputs (+ the upload bridge in .razor.cs)
-  SmoothContent.razor   display component
-  Generated/            C# generated from packages/core/locales and spec (labels, policy sets, enums)
-  wwwroot/              built JS + copied smooth-content.css and smooth-editor.css
-samples/SmoothEditor.Demo   demo app (http://localhost:5180)
-samples/web/vanilla     plain HTML samples of the standalone build: index.html (createEditor) and element.html
-                        (<smooth-editor> in a form) (`npm run serve`, http://localhost:5181)
-samples/web/vue         Vite + Vue 3 sample, an npm workspace: <smooth-editor> with v-model, and createEditor() in a
-                        Vue component (`npm run dev:vue`, http://localhost:5182); test/ holds the Vue interop tests
-samples/web/react       Vite + React 19 sample, an npm workspace: <SmoothEditor> with a React toolbar and a React Link
-                        dialog (`npm run dev:react`, http://localhost:5183)
-samples/web/angular     Angular 22 sample, not an npm workspace (its own package.json and lockfile): <smooth-editor> in
-                        reactive and template-driven forms through the ControlValueAccessor directive
-                        (http://localhost:5184); built by .github/workflows/angular-sample.yml
-tests/SmoothEditor.Conformance   C# URL rule and theme variables against packages/core/spec
-docs/adding-a-block.md      how to add a new block
+Without a bundler, load the standalone build from a CDN or from your own server. These files are self-contained, so one script tag is enough:
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/styles/smooth-content.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/styles/smooth-editor.css">
+
+<div id="editor"></div>
+<script type="module">
+  import { createEditor } from 'https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/standalone/smooth-editor.js';
+  createEditor(document.querySelector('#editor'), { html: '<p>Hello</p>' });
+</script>
 ```
 
-```powershell
-npm install; npm run build; npm test               # at the repository root, after changing anything in packages/core
-                                                   # (npm test runs every workspace: the core, the React wrapper and the
-                                                   # Vue interop tests)
-npm run gen                                        # after editing packages/core/locales or spec
-dotnet run --project tests/SmoothEditor.Conformance  # C# URL rule and theme variables against the same vectors
-dotnet run --project samples/SmoothEditor.Demo
-npm run serve                                      # vanilla samples: index.html and element.html (after npm run build)
-npm run dev:vue                                    # Vue sample on http://localhost:5182 (after npm run build)
-npm run dev:react                                  # React sample on http://localhost:5183 (after npm run build)
-npm run build:samples                              # Vite builds of the Vue and React samples
-npm run bump -- 0.3.0                              # set every version (npm, NuGet, samples, lockfiles), at a release
-npm run release:check                              # every version agrees (CI also runs it through npm test)
+For a `<smooth-editor>` tag instead, load `dist/standalone/element.js` (see [Web Component](#web-component)). Pin the version, as above: a CDN URL without a version always serves the newest release.
 
-# The Angular sample has its own install (not a workspace). Run these at the repository root too, after npm run build;
-# its .npmrc turns off dependency install scripts, which the build does not need.
-npm --prefix samples/web/angular install
-npm --prefix samples/web/angular start             # http://localhost:5184
-npm --prefix samples/web/angular run build         # ng build, as its workflow runs it
+### Display content
+
+A page that only shows saved content loads `smooth-content.css` and wraps the HTML in `.se-content`. This is what `<SmoothContent>` does in Blazor. Sanitize the HTML when you save it; the page does not.
+
+```html
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/styles/smooth-content.css">
+<script src="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/standalone/smooth-content.js" defer></script>
+
+<article class="se-content">…the saved HTML…</article>
 ```
 
-The built `wwwroot` files and `Generated/*.g.cs` are committed, so people who only use the C# side never need Node.
+Sliders are swipeable strips without JavaScript. `smooth-content.js` is optional: it adds previous and next buttons, dots and autoplay to every `.se-slider`, labelled in the language of the nearest `lang` attribute (Vietnamese for `vi` and `vi-*`, English otherwise), and it follows content that is added later. With a bundler, import `enhanceSliders` instead:
 
-## Limitations
+```js
+import { enhanceSliders } from '@hnanh90/smooth-editor/content';
+enhanceSliders();                       // the whole document, or enhanceSliders(element)
+```
 
-- The editor runs only in an interactive server render mode. For Blazor WebAssembly, replace the `FrameworkReference` in `SmoothEditor.csproj` with a `Microsoft.AspNetCore.Components.Web` package reference.
-- `Blocks` changes after start only narrow the toolbar; blocks that were not loaded at start stay unavailable.
-- `ChangeDelay` is read at start.
-- If a dialog closes while an upload runs, the upload already in your handler finishes and its file may stay stored unused.
-- Images are referenced by URL. Where files are stored is up to your `OnUploadImage`.
-- Column tables (**Columns** style): in **Inline** output they wrap by width (each column at least 180px) instead of stacking at a fixed phone width; they ignore merged cells (each cell takes one equal column); image-grid breakpoints follow the screen width, not the cell; screen readers still announce them as tables. A table inside a table only comes from pasted HTML. Tab in the last cell adds a row.
-- Image and link URLs must use an ASCII host name: write internationalised domain names in their `xn--` form (`https://xn--bcher-kva.example/`, not `https://bücher.example/`). In pasted or loaded HTML, a link whose URL does not follow this rule becomes plain text, and an image with such a URL is removed.
+`enhanceSliders()` runs once, when you call it; it does not watch the page, unlike `smooth-content.js`. Call it again (with the element that holds the new content) after you add content later: a slider that is already enhanced is skipped, so calling it twice is safe.
 
-## JavaScript (preview)
+In inline mode the content needs no stylesheet, but slider buttons still need this script.
 
-The editor core also runs without Blazor: `createEditor(element, options)` from `packages/core` (see `samples/web/vanilla/index.html`). Besides the options the Blazor parameters map to, it takes `uploadImage(file, { signal })` (return a URL or null; `signal` aborts when the dialog closes), `requireAltText`, `maxUploadBytes` and `dialogContainer`. `setOptions()` changes them later, and also `minHeight`, `changeDelay` (from the next edit) and `dialogContainer` (from the next dialog); a `minHeight` that fails the theme's safety rule is ignored. Tables are inserted with `openDialog('table')`; an `onOpenDialog` host receives the `table` type with `{ layout, columns, rows, header }` (insert) or `{ layout, header }` (edit, where `header` may be left out to keep the first row as it is). Full JavaScript documentation comes with the npm package.
-
-## Web Component (preview)
+## Web Component
 
 `<smooth-editor>` is a custom element over `createEditor()`, for plain HTML pages, server-rendered forms (any backend) and frameworks that bind to DOM properties and events. It uses light DOM: the toolbar and the editing surface are its own children, so your stylesheets and `--se-*` / `--se-ui-*` overrides reach them. It leaves children you put in it alone, but removes the dead `.se-editor` frames that `cloneNode()` copies from a live editor (a page snapshot cache does this), so a clone shows one editor. Custom elements have no cloning hook, so a clone starts from its `value` attribute, not from the original's current value. See `samples/web/vanilla/element.html`.
 
 Load it in one of three ways:
 - **Plain HTML:** the two stylesheets plus `<script type="module" src=".../standalone/element.js"></script>`. That file imports the standalone build next to it.
-- **Bundlers:** `import '<package>/element'` (the npm name is not final yet). It imports the package's main entry, so the page has one copy of the core.
+- **Bundlers:** `import '@hnanh90/smooth-editor/element'`. It imports the package's main entry, so the page has one copy of the core.
 - **Manually:** `defineSmoothEditor()` from the main entry registers the tag and returns its constructor. It is safe to call more than once, and it does nothing (returns `null`) where there is no `customElements`, as under SSR. Importing the main entry never registers anything.
 
 ```html
-<link rel="stylesheet" href="/smooth-editor/styles/smooth-content.css">
-<link rel="stylesheet" href="/smooth-editor/styles/smooth-editor.css">
-<script type="module" src="/smooth-editor/standalone/element.js"></script>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/styles/smooth-content.css">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/styles/smooth-editor.css">
+<script type="module" src="https://cdn.jsdelivr.net/npm/@hnanh90/smooth-editor@0.1.0/dist/standalone/element.js"></script>
 
 <form method="post" action="/articles/42">
   <smooth-editor name="body" locale="en" min-height="320px" placeholder="Start writing…"
@@ -416,9 +412,9 @@ Limitations:
 - A `<label for>` focuses the editor when clicked, but its text does not reach the editing surface as an accessible name yet.
 - No `required` or validation yet; check the value in your `submit` handler.
 
-## TypeScript (preview)
+## TypeScript
 
-The package ships its own declarations: every entry has a `types` condition, so there is nothing else to install. `@hnanh90/smooth-editor` is not on npm yet (the first release will be 0.1.0).
+The package ships its own declarations: every entry has a `types` condition, so there is nothing else to install.
 
 Requirements: TypeScript 5.1 or later (the declarations use `export type *`, from 5.0, and getter/setter pairs with unrelated types, from 5.1; the repository tests them with TypeScript 6.0), and `moduleResolution` set to `bundler`, `node16` or `nodenext`. With the legacy `node` (`node10`) setting only the main entry resolves: subpaths such as `/element`, `/policy` or `/locales/vi` get no types, because the package has no `typesVersions`.
 
@@ -446,9 +442,65 @@ createEditor(document.querySelector('#editor')!, { labels, onOpenDialog });
 - **Generated types.** The label types (`SmoothEditorLabels`, `LocaleCode`, and `ContentLabels` and `ContentLocaleCode` of `/content`) and the value lists (`BlockName`, `VariantName`, `BadgeVariant`, `CalloutVariant`, `SliderRatio`, `MediaSide`, `MediaSize`, `ImageWidth`, `ImageAlign`) are generated from the same JSON as the C# side, so they always match the runtime.
 - **Stylesheets.** `import '@hnanh90/smooth-editor/styles/smooth-editor.css'` has no types. TypeScript 6 checks side-effect imports by default (`noUncheckedSideEffectImports`), so add `/// <reference types="vite/client" />` with Vite, or a `declare module '*.css';` file.
 
-## Vue (preview)
+## React
 
-Vue 3 uses `<smooth-editor>` directly, with `v-model`; there is no wrapper package. See `samples/web/vue` (`npm run dev:vue`). `@hnanh90/smooth-editor` is not on npm yet (the first release will be 0.1.0).
+`@hnanh90/smooth-editor-react` is a React component over `createEditor()`: `<SmoothEditor>`, with the built-in toolbar and dialogs, or your own. It works with React 18 and 19 (the repository's tests run React 19; the sample was also checked with React 18.3), under `StrictMode` and in server-rendered apps. See `samples/web/react` (`npm run dev:react`).
+
+`react`, `react-dom` (18 or later) and `@hnanh90/smooth-editor` are peer dependencies: install all of them, and import the stylesheets, `locales` and the core's types from `@hnanh90/smooth-editor`.
+
+```tsx
+import '@hnanh90/smooth-editor/styles/smooth-content.css';
+import '@hnanh90/smooth-editor/styles/smooth-editor.css';
+import { useRef, useState } from 'react';
+import { SmoothEditor, type SmoothEditorHandle } from '@hnanh90/smooth-editor-react';
+
+export function ArticleBody() {
+  const [html, setHtml] = useState('<p>Hello</p>');
+  const editor = useRef<SmoothEditorHandle>(null);
+  return (
+    <>
+      <SmoothEditor ref={editor} value={html} onChange={setHtml} labels="vi" placeholder="Start writing…" minHeight={320} />
+      <button type="button" onClick={() => editor.current?.focus()}>Edit</button>
+    </>
+  );
+}
+```
+
+**The value.** Use `value` with `onChange` (controlled), or `defaultValue` (read at mount). `onChange` receives the HTML once the user pauses for `changeDelay` (300 ms by default; flushed on blur), and once after an `outputMode` or `theme` change re-serializes it. Setting `value` to the HTML `onChange` last reported changes nothing, so a parent that re-renders while the user types keeps the content and the cursor; any other value replaces the content, without an `onChange`. As with a controlled `<input>`, a parent that does not store the reported HTML and re-renders puts its own `value` back: if you only read the HTML (from `onChange` or the ref), use `defaultValue`.
+
+| Props | When they apply |
+|---|---|
+| `outputMode`, `theme`, `labels`, `placeholder`, `readOnly`, `blocks`, `minHeight`, `changeDelay`, `dialogContainer`, `requireAltText`, `maxUploadBytes`, `uploadImage` | Live: the props that changed go to `setOptions()`. Objects and arrays (`theme`, `labels`, `blocks`) count as changed only when their values change, so a `theme={{ … }}` literal is fine; functions and elements count by identity. `blocks` loads the blocks at mount; a later value only narrows the toolbar. |
+| `toolbar` | Fixed at mount: `'builtin'` (default), `false` (or `null`) for none, or a ref to your own toolbar element. |
+| `onOpenDialog` | Whether it is given is fixed at mount; each call goes to the latest function. |
+| `onChange`, `onDirty`, `onFocus`, `onBlur` | Always the latest function. |
+| `id`, `className`, `style` | On the wrapper `div.se-editor-root`. `minHeight` and the theme's `--se-*` variables are added to its `style`. |
+
+The ref (`SmoothEditorHandle`) has `getHtml()`, `focus()`, `run(command, arg)` and `openDialog(type)`; while there is no editor (before it starts, after unmount) they return `''` or `false`, or do nothing.
+
+**Your own toolbar.** Pass `toolbar={ref}` with a ref to your toolbar element: static markup with `data-se-cmd`, `data-se-arg`, `data-se-dialog`, `data-se-active` and `data-se-when`, as in adopt mode. The editor wires the clicks and sets `is-active`, `aria-pressed` and `hidden` on those buttons, so do not set `className`, `aria-pressed` or `hidden` on them yourself (titles and texts may change). Pass a ref object (`useRef`), not the element or a callback ref. Render the toolbar in the same commit as `<SmoothEditor>`, before or after it in the tree; a ref still empty once that commit is done throws. With an adopted toolbar there is no built-in frame: wrap the toolbar and `<SmoothEditor className="se-editor__host">` in your own `div.se-editor` (see `samples/web/react/src/App.tsx`). The theme's variables are on the wrapper div in every toolbar mode, so they still reach the content and the dialogs. Until the editor starts (and on the server), `smooth-editor.css` draws a reserve box on the empty mount element (`.se-editor-root__mount:empty`): it has a border and adds 79px for the built-in toolbar to `--se-min-height`, which is too tall with `toolbar={false}` or an adopted toolbar. Override it for those editors, as the sample's `app.css` does: `.my-editor .se-editor-root__mount:empty { min-height: inherit; border: 0; background: none; }`.
+
+**Your own dialogs.** `onOpenDialog(type, attrs, ctx)` returns `true` for the types you render; the others open the built-in dialogs. Call `ctx.apply(values)`, `ctx.remove()` or `ctx.cancel()`, and close your dialog when `ctx.signal` aborts (the editor got a new value, became read-only, opened another dialog or unmounted). `samples/web/react/src/LinkDialog.tsx` is a Link dialog in a portal, with the core's labels and `safeLinkUrl()` validation.
+
+**SSR and Next.js.** The module starts with `'use client'` and touches no DOM when imported or rendered, so it is a Client Component in the App Router; pass the callbacks from a component of your own that is a Client Component too. The server renders the wrapper and an empty mount element (with `--se-min-height` and the theme variables), and `smooth-editor.css` reserves the editor's height until it starts in an effect after hydration. Import the two stylesheets once, for example in the root layout.
+
+**Mounting.** `StrictMode` in development mounts every component twice: the editor is created, destroyed and created again, with the same content. A tree hidden by `<Activity mode="hidden">`, and a Suspense boundary that suspends again and shows its fallback, destroy the editor too; it is created again with its last HTML when the tree shows again, without the undo history. A restart keeps what the first start fixed: the toolbar, whether `onOpenDialog` is given and the blocks loaded (the toolbar still follows the current `blocks`), so content of a block narrowed away is not dropped. When the editor goes (unmount, hidden, suspended), an open dialog closes, the editor is destroyed, and then a change still waiting for `changeDelay` reaches `onDirty` and `onChange`; while there is no editor the ref methods return `''` or `false`.
+
+**Forms.** `<SmoothEditor>` has no `name`: post the value from your state (a hidden input), or use the element below.
+
+**React 19: `<smooth-editor>` directly.** React 19 sets the props of a defined custom element as properties and passes its events to `onInput`/`onChange`, so the element works without the wrapper and brings form association (`name`, form reset, `<form action>`):
+
+```jsx
+import '@hnanh90/smooth-editor/element'; // at the top of the client module, before the first render
+
+<smooth-editor name="body" value={html} onInput={(e) => setHtml(e.target.value)} theme={theme} uploadImage={upload} />
+```
+
+`onInput` and `onChange` receive the element's `CustomEvent`s (`e.target.value`, or `e.nativeEvent.detail.html`). Register the element before the first render: if it registers later, React has already written objects as attributes (`theme="[object Object]"`) and dropped functions. React 18 sets every prop on a custom element as an attribute and does not attach these listeners, so it needs the wrapper. TypeScript has no JSX types for the tag yet; declare it in your app's `IntrinsicElements` if you use it from TSX.
+
+## Vue
+
+Vue 3 uses `<smooth-editor>` directly, with `v-model`; there is no wrapper package. See `samples/web/vue` (`npm run dev:vue`).
 
 **1. Tell the template compiler the tag is a custom element.** This is a compile-time option. Without it, `v-model` compiles as a component `v-model` (a `modelValue` prop the element does not have) and silently does nothing.
 
@@ -525,65 +577,9 @@ Reading `value` serializes the document, and Vue reads it on every update of the
 
 **Escape hatch: `createEditor()` in a Vue component.** When you need your own toolbar component or your own dialogs, `samples/web/vue/src/escape-hatch` shows `createEditor()` in a composable (`useSmoothEditor.ts`), a toolbar rendered by Vue in adopt mode (static buttons with `data-se-*` attributes; do not bind `class`, `aria-pressed` or `hidden` on them, the editor sets those) and a Link dialog rendered by Vue through `onOpenDialog`, with the built-in dialogs for the other types. The editor keeps its undo history under `<KeepAlive>`. What you take on: the echo guard between the model and the editor, watching the options and calling `setOptions`, emitting once after an output mode or theme change, and destroying the editor; the theme's CSS variables on your own frame (an adopted toolbar means no built-in frame, so bind `themeToCssVariables(theme)` as its `style`); there is no form association (`name`, reset), so post the HTML with a hidden input; the labels for your own UI come from `locales`; and `onOpenDialog` and the toolbar mode are fixed when the editor is created.
 
-## React (preview)
+## Angular
 
-`@hnanh90/smooth-editor-react` is a React component over `createEditor()`: `<SmoothEditor>`, with the built-in toolbar and dialogs, or your own. It works with React 18 and 19 (the repository's tests run React 19; the sample was also checked with React 18.3), under `StrictMode` and in server-rendered apps. See `samples/web/react` (`npm run dev:react`). `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` are not on npm yet (the first release will be 0.1.0).
-
-`react`, `react-dom` (18 or later) and `@hnanh90/smooth-editor` are peer dependencies: install all of them, and import the stylesheets, `locales` and the core's types from `@hnanh90/smooth-editor`.
-
-```tsx
-import '@hnanh90/smooth-editor/styles/smooth-content.css';
-import '@hnanh90/smooth-editor/styles/smooth-editor.css';
-import { useRef, useState } from 'react';
-import { SmoothEditor, type SmoothEditorHandle } from '@hnanh90/smooth-editor-react';
-
-export function ArticleBody() {
-  const [html, setHtml] = useState('<p>Hello</p>');
-  const editor = useRef<SmoothEditorHandle>(null);
-  return (
-    <>
-      <SmoothEditor ref={editor} value={html} onChange={setHtml} labels="vi" placeholder="Start writing…" minHeight={320} />
-      <button type="button" onClick={() => editor.current?.focus()}>Edit</button>
-    </>
-  );
-}
-```
-
-**The value.** Use `value` with `onChange` (controlled), or `defaultValue` (read at mount). `onChange` receives the HTML once the user pauses for `changeDelay` (300 ms by default; flushed on blur), and once after an `outputMode` or `theme` change re-serializes it. Setting `value` to the HTML `onChange` last reported changes nothing, so a parent that re-renders while the user types keeps the content and the cursor; any other value replaces the content, without an `onChange`. As with a controlled `<input>`, a parent that does not store the reported HTML and re-renders puts its own `value` back: if you only read the HTML (from `onChange` or the ref), use `defaultValue`.
-
-| Props | When they apply |
-|---|---|
-| `outputMode`, `theme`, `labels`, `placeholder`, `readOnly`, `blocks`, `minHeight`, `changeDelay`, `dialogContainer`, `requireAltText`, `maxUploadBytes`, `uploadImage` | Live: the props that changed go to `setOptions()`. Objects and arrays (`theme`, `labels`, `blocks`) count as changed only when their values change, so a `theme={{ … }}` literal is fine; functions and elements count by identity. `blocks` loads the blocks at mount; a later value only narrows the toolbar. |
-| `toolbar` | Fixed at mount: `'builtin'` (default), `false` (or `null`) for none, or a ref to your own toolbar element. |
-| `onOpenDialog` | Whether it is given is fixed at mount; each call goes to the latest function. |
-| `onChange`, `onDirty`, `onFocus`, `onBlur` | Always the latest function. |
-| `id`, `className`, `style` | On the wrapper `div.se-editor-root`. `minHeight` and the theme's `--se-*` variables are added to its `style`. |
-
-The ref (`SmoothEditorHandle`) has `getHtml()`, `focus()`, `run(command, arg)` and `openDialog(type)`; while there is no editor (before it starts, after unmount) they return `''` or `false`, or do nothing.
-
-**Your own toolbar.** Pass `toolbar={ref}` with a ref to your toolbar element: static markup with `data-se-cmd`, `data-se-arg`, `data-se-dialog`, `data-se-active` and `data-se-when`, as in adopt mode. The editor wires the clicks and sets `is-active`, `aria-pressed` and `hidden` on those buttons, so do not set `className`, `aria-pressed` or `hidden` on them yourself (titles and texts may change). Pass a ref object (`useRef`), not the element or a callback ref. Render the toolbar in the same commit as `<SmoothEditor>`, before or after it in the tree; a ref still empty once that commit is done throws. With an adopted toolbar there is no built-in frame: wrap the toolbar and `<SmoothEditor className="se-editor__host">` in your own `div.se-editor` (see `samples/web/react/src/App.tsx`). The theme's variables are on the wrapper div in every toolbar mode, so they still reach the content and the dialogs. Until the editor starts (and on the server), `smooth-editor.css` draws a reserve box on the empty mount element (`.se-editor-root__mount:empty`): it has a border and adds 79px for the built-in toolbar to `--se-min-height`, which is too tall with `toolbar={false}` or an adopted toolbar. Override it for those editors, as the sample's `app.css` does: `.my-editor .se-editor-root__mount:empty { min-height: inherit; border: 0; background: none; }`.
-
-**Your own dialogs.** `onOpenDialog(type, attrs, ctx)` returns `true` for the types you render; the others open the built-in dialogs. Call `ctx.apply(values)`, `ctx.remove()` or `ctx.cancel()`, and close your dialog when `ctx.signal` aborts (the editor got a new value, became read-only, opened another dialog or unmounted). `samples/web/react/src/LinkDialog.tsx` is a Link dialog in a portal, with the core's labels and `safeLinkUrl()` validation.
-
-**SSR and Next.js.** The module starts with `'use client'` and touches no DOM when imported or rendered, so it is a Client Component in the App Router; pass the callbacks from a component of your own that is a Client Component too. The server renders the wrapper and an empty mount element (with `--se-min-height` and the theme variables), and `smooth-editor.css` reserves the editor's height until it starts in an effect after hydration. Import the two stylesheets once, for example in the root layout.
-
-**Mounting.** `StrictMode` in development mounts every component twice: the editor is created, destroyed and created again, with the same content. A tree hidden by `<Activity mode="hidden">`, and a Suspense boundary that suspends again and shows its fallback, destroy the editor too; it is created again with its last HTML when the tree shows again, without the undo history. A restart keeps what the first start fixed: the toolbar, whether `onOpenDialog` is given and the blocks loaded (the toolbar still follows the current `blocks`), so content of a block narrowed away is not dropped. When the editor goes (unmount, hidden, suspended), an open dialog closes, the editor is destroyed, and then a change still waiting for `changeDelay` reaches `onDirty` and `onChange`; while there is no editor the ref methods return `''` or `false`.
-
-**Forms.** `<SmoothEditor>` has no `name`: post the value from your state (a hidden input), or use the element below.
-
-**React 19: `<smooth-editor>` directly.** React 19 sets the props of a defined custom element as properties and passes its events to `onInput`/`onChange`, so the element works without the wrapper and brings form association (`name`, form reset, `<form action>`):
-
-```jsx
-import '@hnanh90/smooth-editor/element'; // at the top of the client module, before the first render
-
-<smooth-editor name="body" value={html} onInput={(e) => setHtml(e.target.value)} theme={theme} uploadImage={upload} />
-```
-
-`onInput` and `onChange` receive the element's `CustomEvent`s (`e.target.value`, or `e.nativeEvent.detail.html`). Register the element before the first render: if it registers later, React has already written objects as attributes (`theme="[object Object]"`) and dropped functions. React 18 sets every prop on a custom element as an attribute and does not attach these listeners, so it needs the wrapper. TypeScript has no JSX types for the tag yet; declare it in your app's `IntrinsicElements` if you use it from TSX.
-
-## Angular (preview)
-
-Angular uses `<smooth-editor>` directly. For forms (`formControlName`, `formControl`, `[(ngModel)]`), copy the `ControlValueAccessor` directive below into your app; there is no Angular package. See `samples/web/angular` (Angular 22, standalone components, zoneless): it has its own install, described in [Develop](#develop). `@hnanh90/smooth-editor` is not on npm yet (the first release will be 0.1.0).
+Angular uses `<smooth-editor>` directly. For forms (`formControlName`, `formControl`, `[(ngModel)]`), copy the `ControlValueAccessor` directive below into your app; there is no Angular package. See `samples/web/angular` (Angular 22, standalone components, zoneless): it has its own install, described in [Develop](#develop).
 
 **1. Register the element before the app starts, and load the stylesheets:**
 
@@ -687,15 +683,194 @@ export class Article {
 | `theme`, `labels`, `uploadImage`, `requireAltText`, `maxUploadBytes`, `dialogContainer` | property bindings: `[theme]="theme"`, `[labels]="labels"`, `[uploadImage]="upload"`. They also work when the element registers after the component renders: the element picks up properties set before its upgrade |
 | events | `(input)`, `(change)`: `$event.detail.html` |
 
-Without a form directive, bind the element itself: `[value]="html" (input)="html = $event.detail.html"`. With `strictTemplates`, `$event` of `(input)` and `(change)` on the tag is typed `CustomEvent<{ html: string }>`, from the tag typing that `import '@hnanh90/smooth-editor/element'` brings (see [TypeScript](#typescript-preview)); Angular does not type-check property bindings on custom elements.
+Without a form directive, bind the element itself: `[value]="html" (input)="html = $event.detail.html"`. With `strictTemplates`, `$event` of `(input)` and `(change)` on the tag is typed `CustomEvent<{ html: string }>`, from the tag typing that `import '@hnanh90/smooth-editor/element'` brings (see [TypeScript](#typescript)); Angular does not type-check property bindings on custom elements.
 
 **Zones.** Angular 21 and later are zoneless by default, and the editor needs nothing more. In an app that still uses zone.js, the element registers its listeners when Angular inserts it, inside the zone, so every keystroke and every editor timer runs change detection; `NgZone.runOutsideAngular()` cannot change that for the element. Use zoneless change detection, or keep the cost low with `OnPush` components; to keep the editor outside the zone, call `createEditor()` inside `runOutsideAngular()` in a component of your own.
 
 **SSR.** `import '@hnanh90/smooth-editor/element'` does nothing where there is no `customElements` (on the server), so it is safe in shared code; `main.ts` is the simplest place, because only the browser runs it. On the server, `writeValue` only sets a JavaScript property, so the page has an empty `<smooth-editor>`; `smooth-editor.css` reserves the editor's height until the element starts in the browser, where the control's value is written again. The sample has no SSR, so this is not tested in this repository.
 
+## Sanitizing (.NET / Node)
+
+**Never trust HTML from the browser.** Sanitize it on save, on the server, and treat stored HTML as sanitized. The allow-list says exactly what the editor produces: `SmoothContentPolicy` in .NET and `@hnanh90/smooth-editor/policy` in JavaScript, both generated from `packages/core/spec/content-policy.json`. Each example below keeps the editor's tags and attributes, only its `se-*` classes, and only the URLs that pass the editor's URL rule: http(s) URLs and site-relative paths, plus `mailto:` and `tel:` for links. No `javascript:`, no `data:`, no protocol-relative URLs.
+
+Sanitize in the output mode the editor uses:
+
+- **Classes mode** removes every `style` attribute. The `min-width` styles that tables carry go too; the editor writes them back when it loads the HTML.
+- **Inline mode** keeps the CSS properties of the policy. The JavaScript adapters also check the values: they keep only plain values, with no `url(`, `expression(`, escapes, comments or `!important`. The .NET example leaves value checks to HtmlSanitizer, which may keep a value such as `url(https://…)`. Inline mode still allows layout properties such as `position` and `display`, so for HTML from untrusted authors prefer classes mode.
+
+### .NET: HtmlSanitizer
+
+Here is an example with [Ganss.Xss HtmlSanitizer](https://github.com/mganss/HtmlSanitizer):
+
+```csharp
+using Ganss.Xss;
+using Smooth;
+
+var sanitizer = new HtmlSanitizer();
+sanitizer.AllowedTags.Clear();
+sanitizer.AllowedTags.UnionWith(SmoothContentPolicy.AllowedTags);
+sanitizer.AllowedAttributes.Clear();
+sanitizer.AllowedAttributes.UnionWith(SmoothContentPolicy.AllowedAttributes);
+sanitizer.AllowedSchemes.Clear();
+sanitizer.AllowedSchemes.UnionWith(SmoothContentPolicy.AllowedSchemes);
+sanitizer.AllowedCssProperties.Clear();                       // Inline mode only;
+sanitizer.AllowedCssProperties.UnionWith(SmoothContentPolicy.AllowedCssProperties); // in Classes mode, drop "style" from AllowedAttributes instead
+sanitizer.AllowDataAttributes = false;                        // only the data-* listed in AllowedAttributes
+
+// Keep only the editor's se-* classes. A non-empty AllowedClasses list switches class filtering on.
+sanitizer.AllowedClasses.Add("se-content");
+sanitizer.RemovingCssClass += (_, e) => e.Cancel = SmoothContentPolicy.IsAllowedClass(e.CssClass);
+
+// Apply the editor's URL rule too. AllowedSchemes alone keeps relative URLs such as //evil.example/x.
+sanitizer.FilterUrl += (_, e) =>
+{
+    var allowed = string.Equals(e.Tag?.TagName, "img", StringComparison.OrdinalIgnoreCase)
+        ? SmoothContentPolicy.IsAllowedImageSrc(e.OriginalUrl)
+        : SmoothContentPolicy.IsAllowedLinkHref(e.OriginalUrl);
+    if (!allowed) e.SanitizedUrl = null;   // removes the attribute
+};
+```
+
+> This snippet has not been compiled in this repository, because the build has no NuGet dependency. Check it against the HtmlSanitizer version you use.
+
+### Node: sanitize-html
+
+`toSanitizeHtmlOptions(options)` from `@hnanh90/smooth-editor/policy` returns options for [sanitize-html](https://github.com/apostrophecms/sanitize-html), a new object on each call:
+
+```js
+import sanitizeHtml from 'sanitize-html';
+import { toSanitizeHtmlOptions } from '@hnanh90/smooth-editor/policy';
+
+const options = toSanitizeHtmlOptions({ outputMode: 'inline' }); // toSanitizeHtmlOptions() for classes mode
+const clean = sanitizeHtml(html, options);
+```
+
+Pass the options as they are. If you merge them into your own, keep `transformTags` (it applies the URL, class and CSS rules) and `parser` (entity decoding must stay on).
+
+### DOMPurify
+
+`installDomPurifyHooks(purify, options)` sets up a [DOMPurify](https://github.com/cure53/DOMPurify) instance with `setConfig` and two hooks (`uponSanitizeAttribute` and `afterSanitizeAttributes`), and returns the instance:
+
+- Give it an instance of its own. The config and the hooks apply to every later `sanitize()` call of that instance, and `sanitize()` then ignores a per-call config: call `purify.sanitize(html)` with no second argument.
+- Calling it again on the same instance replaces its config and hooks.
+- Hooks you add before it run first. They cannot keep what it removes (attributes outside the allow-list, rejected values), even with `forceKeepAttr` or by rewriting `attrName`: the `afterSanitizeAttributes` hook checks every attribute again by its real name. Hooks you add after it run later and can undo its work.
+
+In Node, DOMPurify needs a DOM, such as [jsdom](https://github.com/jsdom/jsdom):
+
+```js
+import createDOMPurify from 'dompurify';
+import { JSDOM } from 'jsdom';
+import { installDomPurifyHooks } from '@hnanh90/smooth-editor/policy';
+
+const purify = installDomPurifyHooks(createDOMPurify(new JSDOM('').window), { outputMode: 'inline' });
+const clean = purify.sanitize(html);
+```
+
+In the browser, create a dedicated instance with `createDOMPurify(window)`, for example to clean imported HTML before you show it. The server still sanitizes what it stores.
+
+```js
+import createDOMPurify from 'dompurify';
+import { installDomPurifyHooks } from '@hnanh90/smooth-editor/policy';
+
+const purify = installDomPurifyHooks(createDOMPurify(window)); // classes mode
+const clean = purify.sanitize(html);
+```
+
+The adapters import neither library, so install the one you use. They are tested with sanitize-html 2.18 and DOMPurify 3.5: `packages/core/test/sanitizers.test.js` runs the editor's output (both modes) and a set of attacks through both. The two adapters and the .NET example apply the same rules to tags, attributes, classes and URLs; only the JavaScript adapters check CSS values. Their output can differ in details, such as the text left over from removed elements.
+
+## Browser support
+
+- Current Chrome, Edge and Firefox, and Safari 16.4 or later (iOS 16.4 or later). Older browsers are not tested.
+- The JavaScript targets ES2020.
+- `<smooth-editor>` posts its value with a form only where form-associated custom elements exist: Chrome, Edge, Firefox, and Safari 16.4 or later. In older browsers the editor works but posts nothing.
+- One cosmetic rule in `smooth-content.css` uses `:has()` (it offsets the slider buttons when slides have captions); a browser without it just shows them without the offset.
+- The Blazor editor runs in the browser too: the browsers above, with the interactive server render mode.
+
 ## Versioning and releases
 
-SmoothEditor follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and while the version is 0.x a minor release may still change the public API. The `SmoothEditor` NuGet package and the npm packages `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` share one version number, released together from one tag. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release; the GitHub release of a tag repeats its section. The release workflow publishes the packages (trusted publishing, no stored tokens); how it works is in [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
+SmoothEditor follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and while the version is 0.x a minor release may still change the public API. The `SmoothEditor` NuGet package and the npm packages `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` share one version number, released together from one tag. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release; the GitHub release of a tag repeats its section. The release workflow publishes the packages (trusted publishing, no stored tokens) and, for the npm packages, with provenance, so a package page links to the commit and workflow run it was built from; a version published by hand has no provenance. How a release works is in [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
+
+## Develop
+
+```
+package.json            npm workspace root: run every npm command here
+README.md               the full documentation (this file); the three package READMEs below stay short
+CHANGELOG.md            one changelog for all packages (Keep a Changelog)
+.github/workflows/      ci.yml (also run by release.yml), angular-sample.yml, release.yml (tag: publish npm and NuGet)
+packages/core/          @hnanh90/smooth-editor: the editor core (Tiptap); `npm run build` writes into
+                        src/SmoothEditor/wwwroot and packages/core/dist
+  README.md             the short README shown on npm; links to this file
+  src/editor.js         createEditor(): the framework-free editor (toolbar, dialogs, events)
+  src/blazor-adapter.js create / getHtml / setHtml / setOptions / uploadResult (called from Blazor)
+  src/index.js          public entry of the npm and standalone builds
+  src/element.js        <smooth-editor>: defineSmoothEditor()
+  src/element-auto.js   the ./element entries: registers <smooth-editor> on import
+  src/commands.js       toolbar commands and active states
+  src/ui/               toolbar, icons and every dialog (plain DOM)
+  src/blocks/           one file per block + index.js registry
+  src/enums.js          value lists (from spec/enums.json)
+  src/policy.js         sanitizer allow-list for Node (from spec/content-policy.json; the ./policy export)
+  src/sanitizers.js     toSanitizeHtmlOptions() and installDomPurifyHooks() (re-exported by policy.js only)
+  src/theme.js          default theme (inline mode) and themeToCssVariables()
+  src/inline.js         inline-style rules (inline mode)
+  src/content.js        enhanceSliders() for public pages (the ./content export)
+  src/content-auto.js   smooth-content.js: runs enhanceSliders() on the page
+  locales/              UI labels (en.json, vi.json); locales/content/ for smooth-content.js
+  spec/                 enums.json, content-policy.json, url-vectors.json, theme-vectors.json (shared with C#)
+  styles/               smooth-content.css and smooth-editor.css (sources; the build copies them)
+  types/                hand-written .d.ts of the public API (the build copies them to dist/types and
+                        generates the label and enum types from the JSON)
+  dist/                 standalone and library builds, the element entries, locales/ (one module per
+                        locale) and types/ (not committed)
+  test/                 JS tests (node:test + jsdom): `npm test`; test/types/ holds the TypeScript checks;
+                        docs.test.js checks the links and examples of the READMEs
+packages/react/         @hnanh90/smooth-editor-react: <SmoothEditor> over createEditor() (index.js, index.d.ts; no build);
+                        README.md is the short README shown on npm; test/ holds its tests, React 19 with
+                        <smooth-editor>, and the tsc checks of index.d.ts
+scripts/                gen-dotnet.mjs (`npm run gen`), notices.mjs, serve.mjs, package-files.mjs (LICENSE and NOTICE
+                        in the React tarball), release.mjs (`npm run bump`, `npm run release:check`)
+src/SmoothEditor/       Razor Class Library (the NuGet package)
+  README.md             the short README shown on nuget.org
+  SmoothEditor.razor    wrapper, mount element and hidden upload inputs (+ the upload bridge in .razor.cs)
+  SmoothContent.razor   display component
+  Generated/            C# generated from packages/core/locales and spec (labels, policy sets, enums)
+  wwwroot/              built JS + copied smooth-content.css and smooth-editor.css
+samples/SmoothEditor.Demo   demo app (http://localhost:5180)
+samples/web/vanilla     plain HTML samples of the standalone build: index.html (createEditor) and element.html
+                        (<smooth-editor> in a form) (`npm run serve`, http://localhost:5181)
+samples/web/vue         Vite + Vue 3 sample, an npm workspace: <smooth-editor> with v-model, and createEditor() in a
+                        Vue component (`npm run dev:vue`, http://localhost:5182); test/ holds the Vue interop tests
+samples/web/react       Vite + React 19 sample, an npm workspace: <SmoothEditor> with a React toolbar and a React Link
+                        dialog (`npm run dev:react`, http://localhost:5183)
+samples/web/angular     Angular 22 sample, not an npm workspace (its own package.json and lockfile): <smooth-editor> in
+                        reactive and template-driven forms through the ControlValueAccessor directive
+                        (http://localhost:5184); built by .github/workflows/angular-sample.yml
+tests/SmoothEditor.Conformance   C# URL rule and theme variables against packages/core/spec
+docs/adding-a-block.md      how to add a new block
+```
+
+```powershell
+npm install; npm run build; npm test               # at the repository root, after changing anything in packages/core
+                                                   # (npm test runs every workspace: the core, the React wrapper and the
+                                                   # Vue interop tests)
+npm run gen                                        # after editing packages/core/locales or spec
+dotnet run --project tests/SmoothEditor.Conformance  # C# URL rule and theme variables against the same vectors
+dotnet run --project samples/SmoothEditor.Demo
+npm run serve                                      # vanilla samples: index.html and element.html (after npm run build)
+npm run dev:vue                                    # Vue sample on http://localhost:5182 (after npm run build)
+npm run dev:react                                  # React sample on http://localhost:5183 (after npm run build)
+npm run dev:angular                                # Angular sample on http://localhost:5184 (after its install, below)
+npm run build:samples                              # Vite builds of the Vue and React samples
+npm run bump -- 0.3.0                              # set every version (npm, NuGet, samples, lockfiles), at a release
+npm run release:check                              # every version agrees (CI also runs it through npm test)
+
+# The Angular sample has its own install (not a workspace). Run these at the repository root too, after npm run build;
+# its .npmrc turns off dependency install scripts, which the build does not need.
+npm --prefix samples/web/angular install           # once; then `npm run dev:angular` starts the sample
+npm --prefix samples/web/angular run build         # ng build, as its workflow runs it
+```
+
+The built `wwwroot` files and `Generated/*.g.cs` are committed, so people who only use the C# side never need Node.
 
 ## Contributing
 

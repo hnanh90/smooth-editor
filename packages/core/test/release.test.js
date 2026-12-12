@@ -46,6 +46,9 @@ const VERSIONED = [
   'samples/web/angular/package-lock.json',
   'src/SmoothEditor/SmoothEditor.csproj',
   'README.md',
+  'packages/core/README.md',
+  'packages/react/README.md',
+  'src/SmoothEditor/README.md',
 ];
 
 const CHANGELOG = `# Changelog
@@ -110,7 +113,8 @@ test('readVersions finds every place that carries the version, and they all agre
   assert.ok(at('samples/web/angular/package-lock.json', 'version'));
   assert.ok(at('samples/web/angular/package-lock.json', 'packages[""].version'));
   assert.ok(at('src/SmoothEditor/SmoothEditor.csproj'));
-  assert.ok(at('README.md'), 'README.md: the version of the dotnet add package line');
+  assert.ok(at('README.md'), 'README.md: the version of the CDN URLs');
+  assert.ok(at('packages/core/README.md'), 'packages/core/README.md: the version of the CDN URLs');
 });
 
 test('the repository passes the version check (what CI runs through npm test)', () => {
@@ -128,7 +132,7 @@ test('check names each place that disagrees with the core version', (t) => {
   const react = JSON.parse(read(dir, 'packages/react/package.json'));
   react.peerDependencies['@hnanh90/smooth-editor'] = '9.9.7';
   write(dir, 'packages/react/package.json', `${JSON.stringify(react, null, 2)}\n`);
-  tamper('README.md', `SmoothEditor --version ${version}`, 'SmoothEditor --version 9.9.6');
+  tamper('README.md', `@hnanh90/smooth-editor@${version}/`, '@hnanh90/smooth-editor@9.9.6/');
   const lock = JSON.parse(read(dir, 'package-lock.json'));
   lock.packages['samples/web/vue'].version = '9.9.5';
   write(dir, 'package-lock.json', `${JSON.stringify(lock, null, 2)}\n`);
@@ -230,6 +234,7 @@ test('bump writes the version into every place and check agrees afterwards', (t)
   assert.deepEqual(changed, [
     'README.md',
     'package-lock.json',
+    'packages/core/README.md',
     'packages/core/package.json',
     'packages/react/package.json',
     'samples/web/angular/package-lock.json',
@@ -409,6 +414,10 @@ function artifacts(t) {
   const commit = 'c0ffee'.repeat(6) + 'abcd';
   write(dir, 'LICENSE', 'the licence\n');
   write(dir, 'NOTICE', 'the notice\n');
+  write(dir, 'packages/core/README.md', 'the core README\n');
+  write(dir, 'packages/react/README.md', 'the React README\n');
+  write(dir, 'src/SmoothEditor/README.md', 'the NuGet README\n');
+  write(dir, 'README.md', 'the full README (in no package)\n');
   const pkg = (name, directory) => `${JSON.stringify({ name, version, repository: { type: 'git', url: `git+${url}.git`, directory } })}`;
   write(dir, 'packages/core/package.json', pkg('@hnanh90/smooth-editor', 'packages/core'));
   write(dir, 'packages/react/package.json', pkg('@hnanh90/smooth-editor-react', 'packages/react'));
@@ -423,13 +432,15 @@ function artifacts(t) {
     ['package/package.json', read(dir, 'packages/react/package.json')],
     ['package/index.js', '// react'],
     ['package/index.d.ts', '// types'],
+    ['package/README.md', 'the React README\n'],
     ['package/LICENSE', 'the licence\n'],
     ['package/NOTICE', 'the notice\n'],
   ];
   const nuspec = `<?xml version="1.0"?><package><metadata><id>SmoothEditor</id><version>${version}</version><projectUrl>${url}</projectUrl><repository type="git" url="${url}.git" commit="${commit}" /></metadata></package>`;
   const nupkgFiles = [
     ['SmoothEditor.nuspec', nuspec],
-    ...['README.md', 'LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'lib/net10.0/SmoothEditor.dll', 'staticwebassets/smooth-editor.js', 'staticwebassets/smooth-editor.css', 'staticwebassets/smooth-content.js', 'staticwebassets/smooth-content.css'].map((f) => [f, f]),
+    ['README.md', 'the NuGet README\n'],
+    ...['LICENSE', 'NOTICE', 'THIRD-PARTY-NOTICES.md', 'lib/net10.0/SmoothEditor.dll', 'staticwebassets/smooth-editor.js', 'staticwebassets/smooth-editor.css', 'staticwebassets/smooth-content.js', 'staticwebassets/smooth-content.css'].map((f) => [f, f]),
   ];
   const put = (name, bytes) => fs.writeFileSync(path.join(out, name), bytes);
   put(`hnanh90-smooth-editor-${version}.tgz`, tarGz(coreFiles));
@@ -473,6 +484,30 @@ test('verifyArtifacts reports the wrong name or version inside a tarball, and a 
   assert.ok(problems.some((p) => p === `${core}: package.json version is "0.0.1", expected "${a.version}"`));
   fs.rmSync(path.join(a.out, core));
   assert.ok(verifyArtifacts(a.dir, a.out).some((p) => p.startsWith(`${core}: not found`)));
+});
+
+test('verifyArtifacts checks the README of each npm tarball against its package', (t) => {
+  const a = artifacts(t);
+  const react = `hnanh90-smooth-editor-react-${a.version}.tgz`;
+  const core = `hnanh90-smooth-editor-${a.version}.tgz`;
+  const swap = (files, name, text) => files.map(([n, body]) => (n === name ? [n, text] : [n, body]));
+  // The root README is not a package README.
+  a.put(react, tarGz(swap(a.reactFiles, 'package/README.md', 'the full README (in no package)\n')));
+  a.put(core, tarGz(swap(a.coreFiles, 'package/README.md', 'the full README (in no package)\n')));
+  assert.deepEqual(verifyArtifacts(a.dir, a.out), [
+    `${core}: README.md differs from packages/core/README.md`,
+    `${react}: README.md differs from packages/react/README.md`,
+  ]);
+  a.put(react, tarGz(a.reactFiles.filter(([n]) => n !== 'package/README.md')));
+  a.put(core, tarGz(a.coreFiles.filter(([n]) => n !== 'package/README.md')));
+  assert.deepEqual(verifyArtifacts(a.dir, a.out), [`${core}: missing README.md`, `${react}: missing README.md`]);
+});
+
+test('verifyArtifacts wants the NuGet README, not the root README, in the .nupkg', (t) => {
+  const a = artifacts(t);
+  const nupkg = `SmoothEditor.${a.version}.nupkg`;
+  a.put(nupkg, zip(a.nupkgFiles.map(([n, body]) => (n === 'README.md' ? [n, 'the full README (in no package)\n'] : [n, body]))));
+  assert.deepEqual(verifyArtifacts(a.dir, a.out), [`${nupkg}: README.md differs from src/SmoothEditor/README.md`]);
 });
 
 test('verifyArtifacts checks the .nupkg: files, version, repository URL and commit', (t) => {
