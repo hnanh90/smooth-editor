@@ -19,7 +19,7 @@ It is a standalone library. It must not depend on, or mention, any particular si
   - `types/`: the hand-written `.d.ts` of the public API (`npm run build` copies them to `dist/types/` and generates the label and enum types from the JSON).
   - `test/`: JS tests (`node:test` + jsdom) that drive the real editor module. `fixtures.js` holds the canonical HTML of every block; the round-trip and policy tests run over it.
 - `packages/react/`: `@hnanh90/smooth-editor-react`, `<SmoothEditor>` over `createEditor` (plain JS, `'use client'`, no build; React and the core are peer dependencies; `index.d.ts` is hand-written). Its `test/` holds the wrapper tests, React 19's direct use of `<smooth-editor>` and the `tsc` checks of `index.d.ts` against the runtime. `npm pack` copies the root `LICENSE` and `NOTICE` into it (`prepack`, `scripts/package-files.mjs`) and removes them afterwards (`postpack`); `.gitignore` lists the copies, never commit them.
-- `scripts/`: repo-level tools: `notices.mjs`, `serve.mjs`, `gen-dotnet.mjs` (+ `lib/dotnet-gen.mjs`), `package-files.mjs` (the licence files of the React tarball).
+- `scripts/`: repo-level tools: `notices.mjs`, `serve.mjs`, `gen-dotnet.mjs` (+ `lib/dotnet-gen.mjs`), `package-files.mjs` (the licence files of the React tarball), `release.mjs` (+ `lib/release.mjs`): `npm run bump -- X.Y.Z` sets every version in lockstep (both npm packages and their internal specs, the samples, both lockfiles, `SmoothEditor.csproj`, the version strings of the README), `npm run release:check [-- vX.Y.Z]` checks them, the CHANGELOG and a tag, and the CLI also prints release notes and verifies the packed tarballs and `.nupkg`.
 - `src/SmoothEditor/`: the RCL. `SmoothEditor.razor(.cs)` is the editor (wrapper, mount element, upload bridge), `SmoothContent.razor` displays content, `SmoothContentPolicy.cs` holds the policy methods and the URL rule.
   - `Generated/`: C# generated from `packages/core/locales` and `spec` (`SmoothEditorLabels`, the `SmoothContentPolicy` sets, `SmoothBlocks` and the value lists). Do not edit; `npm run gen`. Committed.
   - `wwwroot/`: built JS and copied CSS. Committed.
@@ -29,8 +29,10 @@ It is a standalone library. It must not depend on, or mention, any particular si
 - `samples/web/react/`: Vite + React 19 sample, an npm workspace (`npm run dev:react` → http://localhost:5183; run `npm run build` first): `<SmoothEditor>` with a controlled value, a React toolbar in adopt mode and a React Link dialog. Its `build` type-checks with `tsc` first.
 - `samples/web/angular/`: Angular 22 CLI sample (standalone, zoneless), **not a workspace**: its own `package.json` and lockfile, run at the repository root with `npm --prefix samples/web/angular install`, then `start` (http://localhost:5184) or `run build`, after `npm run build` (it imports the core from the root's `node_modules`). Its `.npmrc` turns off dependency install scripts and `angular.json` the CLI cache. `src/app/smooth-editor-value-accessor.ts` is the README's directive, character for character (`packages/core/test/angular-sample.test.js` compares them).
 - `tests/SmoothEditor.Conformance/`: console app that checks the C# URL rule and theme variables against `packages/core/spec`.
-- `.github/workflows/ci.yml`: CI. Builds the JS, runs `npm test` (every workspace), `npm run build:samples` and `npm run gen`, fails if the committed bundles or generated C# are out of date, builds the solution and runs the conformance app.
+- `CHANGELOG.md`: one changelog for all packages (Keep a Changelog, newest first, `## [Unreleased]` on top).
+- `.github/workflows/ci.yml`: CI (also called by `release.yml`). Builds the JS, runs `npm test` (every workspace), `npm run build:samples` and `npm run gen`, fails if the committed bundles or generated C# are out of date, builds the solution and runs the conformance app.
 - `.github/workflows/angular-sample.yml`: builds the Angular sample (`npm ci` without install scripts, then `ng build`), by hand or when a pull request touches the sample or what its build reads from the core (`src/element.js`, `src/element-auto.js`, `types/`, `package.json`, `build.mjs`, `styles/`).
+- `.github/workflows/release.yml`: on a `vX.Y.Z` tag it runs `ci.yml`, packs the npm tarballs and the `.nupkg` once, checks their files, publishes npm (trusted publishing, provenance) and NuGet (trusted publishing) in the `release` environment after approval, and creates the GitHub release; `workflow_dispatch` is a dry run that publishes nothing.
 - `docs/adding-a-block.md`: the checklist for new blocks. **Follow it whenever you add or change a block.**
 
 ## Commands
@@ -46,6 +48,8 @@ npm run dev:react                          # React sample on http://localhost:51
 npm --prefix samples/web/angular install   # Angular sample: its own lockfile, not a workspace (after npm run build)
 npm --prefix samples/web/angular start     # Angular sample on http://localhost:5184
 npm run notices                            # after changing npm dependencies
+npm run bump -- 0.3.0                      # set every version (npm, NuGet, samples, lockfiles); then date the CHANGELOG
+npm run release:check                      # every version agrees (npm test runs it too); `-- vX.Y.Z` also checks a tag
 dotnet build SmoothEditor.slnx
 dotnet run --project tests/SmoothEditor.Conformance   # C# URL rule and theme variables against packages/core/spec
 dotnet run --project samples/SmoothEditor.Demo
@@ -74,3 +78,4 @@ dotnet pack src/SmoothEditor -c Release -o artifacts
 - JS owns only the contents of the Blazor mount element. It never adds nodes to, or changes attributes of, an element Blazor renders; it may only call `.click()` on the hidden `InputFile`s and listen to their events.
 - Every block with a dialog has a built-in dialog in `packages/core/src/ui/dialogs/` (`test/dialogs-roundtrip.test.js` enforces it). Uploaded image URLs pass `IsAllowedImageSrc` (C# bridge) and `safeUrl()` (dialog).
 - `src/sanitizers.js` (`toSanitizeHtmlOptions`, `installDomPurifyHooks`, in `./policy`) imports no sanitizer; sanitize-html and DOMPurify are test-only dev dependencies. The adapters follow `spec/content-policy.json` and the URL rule.
+- npm and NuGet versions move in lockstep (`npm run bump`; `npm run release:check` and `test/workspace.test.js` catch a stray version). Every user-visible change adds a line under `## [Unreleased]` in `CHANGELOG.md`. Only the release workflow publishes; never publish from a machine, except the first-publish bootstrap of a new npm package.

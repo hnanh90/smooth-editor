@@ -4,10 +4,15 @@ on:
   push:
     branches: [main]
   pull_request:
+  # release.yml runs these same gates before it packs anything.
+  workflow_call:
 
-# A new push cancels the older run on the same branch or pull request.
+# A new push cancels the older run on the same branch or pull request. In a run called by release.yml, github.workflow
+# is the caller's name ("Release"), so the group differs from the push and pull request runs of this workflow (a
+# release must not be cancelled by, or cancel, a CI run on main) and from the caller's own group (a called workflow in
+# the same group as its caller never starts).
 concurrency:
-  group: ci-${{ github.ref }}
+  group: ci-${{ github.workflow }}-${{ github.ref }}
   cancel-in-progress: true
 
 permissions:

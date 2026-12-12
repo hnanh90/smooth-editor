@@ -8,6 +8,7 @@ import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { repo } from './paths.js';
+import { check, readVersions } from '../../../scripts/lib/release.mjs';
 
 const json = (rel) => JSON.parse(readFileSync(new URL(rel, repo), 'utf8'));
 const root = json('package.json');
@@ -52,6 +53,21 @@ test('every workspace is Apache-2.0 and at the core version', () => {
     assert.equal(pkg.license, 'Apache-2.0', `${dir}: license`);
     assert.equal(pkg.version, core.version, `${dir}: version`);
   }
+});
+
+// The lockstep beyond the workspaces: scripts/lib/release.mjs lists every place that carries the version (the
+// lockfiles, the NuGet package, the Angular sample, the version strings of the README) and `npm run release:check`
+// runs the same check. release.test.js tests the tool itself.
+test('every place that carries the version agrees: workspaces, lockfiles, NuGet, the Angular sample', () => {
+  const places = readVersions(fileURLToPath(repo));
+  for (const dir of [...workspaces.map((w) => w.dir), 'samples/web/angular']) {
+    assert.ok(places.some((p) => p.file === `${dir}/package.json` && p.where === 'version'), `${dir}/package.json`);
+  }
+  for (const file of ['package-lock.json', 'samples/web/angular/package-lock.json', 'src/SmoothEditor/SmoothEditor.csproj']) {
+    assert.ok(places.some((p) => p.file === file), file);
+  }
+  for (const p of places) assert.equal(p.version, core.version, `${p.file}: ${p.where}`);
+  assert.deepEqual(check(fileURLToPath(repo)), []);
 });
 
 test('the packages under packages/ are the @hnanh90 packages, public, with full metadata', () => {

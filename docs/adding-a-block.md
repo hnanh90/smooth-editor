@@ -81,6 +81,7 @@ Then run `npm run build`.
   - Switch to **Inline styles** and check how it looks.
   - Check the preview at a phone width (around 390 px).
 - Add a line to the block table in `README.md`.
+- Add a line under `## [Unreleased]` in `CHANGELOG.md` (`### Added`, prefixed with the area when it is not general, for example `- **JS:** …`).
 
 ## Example: a content block in about 30 lines
 

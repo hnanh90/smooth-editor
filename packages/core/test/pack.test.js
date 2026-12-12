@@ -1,25 +1,22 @@
 // Checks what `npm pack` puts into the two npm packages (a dry run at the repository root, as the release packs them):
 // the core ships dist/ (the licence files included) and its package.json; the React wrapper ships index.js,
 // index.d.ts, its package.json, and the repository's LICENSE and NOTICE, which its prepack script copies in and its
-// postpack script removes again. Skipped without dist/ (`npm run build`).
+// postpack script removes again. Skipped without dist/ (`npm run build`). The expected file lists are
+// expectedPackFiles() of scripts/lib/release.mjs, the same ones the release workflow checks the packed tarballs
+// against.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { existsSync, readFileSync, readdirSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { spawnSync } from 'node:child_process';
 import { fileURLToPath } from 'node:url';
 import { repo } from './paths.js';
+import { expectedPackFiles } from '../../../scripts/lib/release.mjs';
 
 const core = new URL('packages/core/', repo);
 const react = new URL('packages/react/', repo);
 const dist = new URL('dist/', core);
 const skip = existsSync(fileURLToPath(dist)) ? false : 'dist/ is missing: run `npm run build` first';
 const pkgOf = (dir) => JSON.parse(readFileSync(new URL('package.json', dir), 'utf8'));
-
-/** Every file under a folder, as `/`-separated paths relative to it. */
-const walk = (dir, prefix = '') =>
-  readdirSync(dir, { withFileTypes: true }).flatMap((d) =>
-    d.isDirectory() ? walk(new URL(`${d.name}/`, dir), `${prefix}${d.name}/`) : [`${prefix}${d.name}`],
-  );
 
 /**
  * Runs `npm pack --dry-run --json` for both packages at the repository root and returns one result per package.
@@ -55,16 +52,23 @@ test('npm pack: the core ships dist/ and package.json; the React wrapper its fil
   assert.deepEqual(Object.keys(byName).sort(), [corePkg.name, reactPkg.name].sort());
 
   const files = (name) => byName[name].files.map((f) => f.path).sort();
-  const coreFiles = files(corePkg.name);
-  assert.deepEqual(coreFiles, [...walk(dist).map((f) => `dist/${f}`), 'package.json'].sort());
-  for (const file of ['dist/LICENSE', 'dist/NOTICE', 'dist/THIRD-PARTY-NOTICES.md', 'dist/standalone/smooth-content.js']) {
-    assert.ok(coreFiles.includes(file), file);
+  const expected = expectedPackFiles(fileURLToPath(repo));
+  assert.deepEqual(Object.keys(expected).sort(), [corePkg.name, reactPkg.name].sort());
+  assert.deepEqual(files(corePkg.name), expected[corePkg.name].files);
+  assert.deepEqual(files(reactPkg.name), expected[reactPkg.name].files);
+
+  // The list itself: dist/ with the licence files and the standalone content script, and the React wrapper's five files.
+  for (const file of ['dist/LICENSE', 'dist/NOTICE', 'dist/THIRD-PARTY-NOTICES.md', 'dist/standalone/smooth-content.js', 'package.json']) {
+    assert.ok(expected[corePkg.name].files.includes(file), file);
   }
-  assert.deepEqual(files(reactPkg.name), ['LICENSE', 'NOTICE', 'index.d.ts', 'index.js', 'package.json']);
+  assert.ok(expected[corePkg.name].files.every((f) => f === 'package.json' || f.startsWith('dist/')));
+  assert.deepEqual(expected[reactPkg.name].files, ['LICENSE', 'NOTICE', 'index.d.ts', 'index.js', 'package.json']);
 
   // The tarball names the release workflow uploads: hnanh90-<package>-<version>.tgz.
   assert.equal(byName[corePkg.name].filename, `hnanh90-smooth-editor-${corePkg.version}.tgz`);
   assert.equal(byName[reactPkg.name].filename, `hnanh90-smooth-editor-react-${reactPkg.version}.tgz`);
+  assert.equal(expected[corePkg.name].tarball, byName[corePkg.name].filename);
+  assert.equal(expected[reactPkg.name].tarball, byName[reactPkg.name].filename);
 
   // postpack removed the copies that prepack made.
   for (const file of ['LICENSE', 'NOTICE']) assert.ok(!existsSync(new URL(file, react)), `packages/react/${file} is left over`);

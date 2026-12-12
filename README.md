@@ -274,6 +274,8 @@ The adapters import neither library, so install the one you use. They are tested
 
 ```
 package.json            npm workspace root: run every npm command here
+CHANGELOG.md            one changelog for all packages (Keep a Changelog)
+.github/workflows/      ci.yml (also run by release.yml), angular-sample.yml, release.yml (tag: publish npm and NuGet)
 packages/core/          editor core (Tiptap); `npm run build` writes into src/SmoothEditor/wwwroot and packages/core/dist
   src/editor.js         createEditor(): the framework-free editor (toolbar, dialogs, events)
   src/blazor-adapter.js create / getHtml / setHtml / setOptions / uploadResult (called from Blazor)
@@ -301,7 +303,7 @@ packages/core/          editor core (Tiptap); `npm run build` writes into src/Sm
 packages/react/         @hnanh90/smooth-editor-react: <SmoothEditor> over createEditor() (index.js, index.d.ts; no build);
                         test/ holds its tests, React 19 with <smooth-editor>, and the tsc checks of index.d.ts
 scripts/                gen-dotnet.mjs (`npm run gen`), notices.mjs, serve.mjs, package-files.mjs (LICENSE and NOTICE
-                        in the React tarball)
+                        in the React tarball), release.mjs (`npm run bump`, `npm run release:check`)
 src/SmoothEditor/       Razor Class Library (the NuGet package)
   SmoothEditor.razor    wrapper, mount element and hidden upload inputs (+ the upload bridge in .razor.cs)
   SmoothContent.razor   display component
@@ -332,6 +334,8 @@ npm run serve                                      # vanilla samples: index.html
 npm run dev:vue                                    # Vue sample on http://localhost:5182 (after npm run build)
 npm run dev:react                                  # React sample on http://localhost:5183 (after npm run build)
 npm run build:samples                              # Vite builds of the Vue and React samples
+npm run bump -- 0.3.0                              # set every version (npm, NuGet, samples, lockfiles), at a release
+npm run release:check                              # every version agrees (CI also runs it through npm test)
 
 # The Angular sample has its own install (not a workspace). Run these at the repository root too, after npm run build;
 # its .npmrc turns off dependency install scripts, which the build does not need.
@@ -688,6 +692,10 @@ Without a form directive, bind the element itself: `[value]="html" (input)="html
 **Zones.** Angular 21 and later are zoneless by default, and the editor needs nothing more. In an app that still uses zone.js, the element registers its listeners when Angular inserts it, inside the zone, so every keystroke and every editor timer runs change detection; `NgZone.runOutsideAngular()` cannot change that for the element. Use zoneless change detection, or keep the cost low with `OnPush` components; to keep the editor outside the zone, call `createEditor()` inside `runOutsideAngular()` in a component of your own.
 
 **SSR.** `import '@hnanh90/smooth-editor/element'` does nothing where there is no `customElements` (on the server), so it is safe in shared code; `main.ts` is the simplest place, because only the browser runs it. On the server, `writeValue` only sets a JavaScript property, so the page has an empty `<smooth-editor>`; `smooth-editor.css` reserves the editor's height until the element starts in the browser, where the control's value is written again. The sample has no SSR, so this is not tested in this repository.
+
+## Versioning and releases
+
+SmoothEditor follows [Semantic Versioning](https://semver.org/spec/v2.0.0.html), and while the version is 0.x a minor release may still change the public API. The `SmoothEditor` NuGet package and the npm packages `@hnanh90/smooth-editor` and `@hnanh90/smooth-editor-react` share one version number, released together from one tag. [CHANGELOG.md](CHANGELOG.md) lists what changed in each release; the GitHub release of a tag repeats its section. The release workflow publishes the packages (trusted publishing, no stored tokens); how it works is in [CONTRIBUTING.md](CONTRIBUTING.md#releasing).
 
 ## Contributing
 

@@ -68,6 +68,7 @@ Write commit messages as a short sentence in the imperative mood: `Add video blo
 - [ ] Saving and reloading gives identical HTML
 - [ ] It looks right with **Output: Inline styles** and at phone width (about 390 px)
 - [ ] `README.md` and `docs/` describe any new parameter or block
+- [ ] `CHANGELOG.md` has a line under `## [Unreleased]` for every user-visible change (prefix it with its area when it is not general: **Blazor**, **JS**, **React**, **Element**, **Policy**)
 
 CI runs the same builds and tests on every pull request, and checks that the committed bundles and generated C# match their sources. It must be green before a pull request is merged.
 
@@ -76,6 +77,30 @@ In the pull request, describe what changed and why. Link the issue it closes, an
 ## Review
 
 The maintainer reviews every pull request and may ask for changes. Once it is approved, it is merged with a squash commit. Please be patient: this is a side project.
+
+## Releasing
+
+Only the maintainer releases. The npm packages (`@hnanh90/smooth-editor`, `@hnanh90/smooth-editor-react`) and the NuGet package (`SmoothEditor`) always have the same version, and only the [release workflow](.github/workflows/release.yml) publishes them (trusted publishing: no registry token is stored anywhere). Pushing a tag `vX.Y.Z` runs the CI gates, packs the two tarballs and the `.nupkg` once, publishes them unchanged after approval in the GitHub environment `release`, and creates the GitHub release with the CHANGELOG section as its notes.
+
+**Set up once** (settings, not code):
+
+1. nuget.org: Account → Trusted Publishing → a policy for `hnanh90/smooth-editor`, workflow `release.yml`, environment `release`, allowed to push the new package `SmoothEditor`.
+2. GitHub: Settings → Environments → `release` (a required reviewer, deployment rule: tags `v*`); Settings → Secrets and variables → Actions → Variables → `NUGET_USER` (the nuget.org profile name, not a secret); Settings → Rules → a tag ruleset for `v*` (only admins create or delete).
+
+   Create the `release` environment, with its required reviewer, **before** you push any `v*` tag: GitHub creates a missing environment automatically on first use, without protection rules, and the publish jobs would then run without approval.
+3. npm: 2FA on the account. A trusted publisher can only be added to a package that exists, so the first version of each package is published by hand (see "The first release").
+
+**Each release:**
+
+1. `npm run bump -- X.Y.Z` sets the version in every place (both npm packages and their peer and dev specs, the samples, both lockfiles, `SmoothEditor.csproj`, the version strings of the README). Then rename `## [Unreleased]` in `CHANGELOG.md` to `## [X.Y.Z] - YYYY-MM-DD`, open a new empty `## [Unreleased]` above it, and update the link references at the bottom.
+2. `npm run release:check -- vX.Y.Z` must pass (the versions agree, the tag is `v` plus the version, the CHANGELOG section is dated). CI runs the version check on every pull request, through `npm test`.
+3. Merge to `main`. Actions → Release → Run workflow (on `main`) is a dry run: it verifies and packs, uploads the `release` artifact (two `.tgz`, one `.nupkg`, `RELEASE_NOTES.md`) and skips every publish job. Inspect the artifact when you want to.
+4. `git tag vX.Y.Z <merge commit> && git push origin vX.Y.Z`, then approve the `release` environment when the run asks. The run publishes to npm and nuget.org, then creates the GitHub release.
+5. Check npmjs.com, nuget.org and the GitHub release.
+
+A failed publish is recovered with "Re-run failed jobs": every publish step skips what is already published (`npm view`, `--skip-duplicate`, an existing release only gets its files uploaded again).
+
+**The first release.** For each npm package that does not exist yet, publish the tarball from the dry run's `release` artifact by hand (`npm publish ./hnanh90-smooth-editor-X.Y.Z.tgz --access public`, then the `-react` tarball; 2FA asks for a code), so that what you publish is what CI packed. Then add the trusted publisher to each (`npm trust github @hnanh90/smooth-editor --file release.yml --repo hnanh90/smooth-editor --env release --allow-publish`, and the same for `@hnanh90/smooth-editor-react`) and turn on "Require two-factor authentication and disallow tokens" for them. Do the trust step right before tagging: a trusted publisher expires after 2 days without a publish. The tag run then skips both packages (already on npm) and publishes `SmoothEditor`.
 
 ## License
 
