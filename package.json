@@ -15,6 +15,8 @@
     "gen": "node scripts/gen-dotnet.mjs",
     "notices": "node scripts/notices.mjs",
     "serve": "node scripts/serve.mjs",
+    "bump": "node scripts/release.mjs bump",
+    "release:check": "node scripts/release.mjs check",
     "dev:vue": "npm run dev -w samples/web/vue",
     "dev:react": "npm run dev -w samples/web/react"
   },
