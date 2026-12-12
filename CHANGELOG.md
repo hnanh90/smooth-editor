@@ -13,6 +13,8 @@ GitHub release.
 
 ## [Unreleased]
 
+## [0.1.0] - 2026-12-12
+
 First public release.
 
 ### Added
@@ -44,4 +46,5 @@ First public release.
 - Apache-2.0 license; the bundled third-party software (Tiptap, ProseMirror and others, MIT) is listed in
   `THIRD-PARTY-NOTICES.md`.
 
-[Unreleased]: https://github.com/hnanh90/smooth-editor/commits/main
+[Unreleased]: https://github.com/hnanh90/smooth-editor/compare/v0.1.0...HEAD
+[0.1.0]: https://github.com/hnanh90/smooth-editor/releases/tag/v0.1.0
