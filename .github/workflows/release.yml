@@ -1,0 +1,260 @@
+name: Release
+
+# A tag vX.Y.Z runs the CI gates, packs the two npm tarballs and the .nupkg once, publishes them unchanged to npm and
+# nuget.org (trusted publishing: no token is stored anywhere), and creates the GitHub release. The publish jobs run in
+# the "release" environment, which needs a reviewer's approval and only accepts v* tags.
+#
+# "Run workflow" (workflow_dispatch) is a dry run, also when started from a tag: it verifies and packs, uploads the
+# files as the "release" artifact, and skips every publish job. A failed publish is recovered by "Re-run failed jobs":
+# every publish step skips what is already published.
+#
+# One-time setup, by the maintainer (CONTRIBUTING.md, "Releasing"):
+# - npm: a trusted publisher for each package (`npm trust github <package> --file release.yml --repo hnanh90/smooth-editor
+#   --env release --allow-publish`), after the first version of the package was published by hand;
+# - nuget.org: a trusted publishing policy (workflow release.yml, environment release);
+# - GitHub: the environment "release" (required reviewer, deployment tags v*), the repository variable NUGET_USER (the
+#   nuget.org profile name), and a tag ruleset for v*.
+on:
+  push:
+    tags: ['v[0-9]+.[0-9]+.[0-9]+']
+  workflow_dispatch:
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+env:
+  DOTNET_NOLOGO: true
+  DOTNET_CLI_TELEMETRY_OPTOUT: true
+
+jobs:
+  # The same gates as every pull request: build, all tests, samples, gen, drift check, dotnet build, conformance.
+  verify:
+    uses: ./.github/workflows/ci.yml
+
+  # Packs once, after verify; what is published below is exactly what this job packed and checked.
+  package:
+    needs: verify
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+    env:
+      # The tag of a tag run, empty in a dry run.
+      TAG: ${{ github.event_name == 'push' && github.ref_type == 'tag' && github.ref_name || '' }}
+
+    steps:
+      # The whole history: release:check asks whether the tagged commit is on origin/main.
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - name: npm ci
+        run: |
+          node --version
+          npm --version
+          npm ci --no-audit --no-fund
+
+      - name: Build the editor core
+        run: npm run build
+
+      # Every version agrees; with a tag also: the tag is v + the version, CHANGELOG.md has a dated section for it, and
+      # the tagged commit is on origin/main.
+      - name: Check the versions and the tag
+        run: |
+          if [ -n "$TAG" ]; then
+            node scripts/release.mjs check "$TAG" --require-tag-ref
+          else
+            node scripts/release.mjs check
+          fi
+
+      - name: Read the version
+        id: version
+        run: echo "version=$(node scripts/release.mjs version)" >> "$GITHUB_OUTPUT"
+
+      # packages/react's prepack puts LICENSE and NOTICE into its tarball; verify-artifacts below proves it did.
+      - name: Pack the npm packages
+        run: |
+          mkdir artifacts
+          npm pack -w packages/core -w packages/react --pack-destination artifacts
+
+      - name: Pack the NuGet package
+        run: dotnet pack src/SmoothEditor -c Release -o artifacts
+
+      # The release notes: the CHANGELOG section of the version. A dry run falls back to [Unreleased].
+      - name: Write the release notes
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ -n "$TAG" ]; then
+            node scripts/release.mjs notes "$VERSION" > artifacts/RELEASE_NOTES.md
+          else
+            node scripts/release.mjs notes "$VERSION" --dry-run > artifacts/RELEASE_NOTES.md
+          fi
+          cat artifacts/RELEASE_NOTES.md
+
+      # The file lists of the tarballs (the pack test's expectations: scripts/lib/release.mjs), the licence files in
+      # them, and the .nupkg's files and .nuspec (version, repository URL, commit).
+      - name: Check the packed files
+        run: node scripts/release.mjs verify-artifacts artifacts --commit "$(git rev-parse HEAD)"
+
+      # Prints what npm would publish; no login is needed. The "./" makes npm read a file, not a GitHub shorthand.
+      - name: npm publish --dry-run
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          npm publish --dry-run --access public "./artifacts/hnanh90-smooth-editor-$VERSION.tgz"
+          npm publish --dry-run --access public "./artifacts/hnanh90-smooth-editor-react-$VERSION.tgz"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: |
+            artifacts/hnanh90-smooth-editor-*.tgz
+            artifacts/SmoothEditor.*.nupkg
+            artifacts/RELEASE_NOTES.md
+          if-no-files-found: error
+          retention-days: 30
+
+  publish-npm:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing (OIDC) and the provenance statement
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+
+    steps:
+      # No registry-url: it would write an .npmrc that expects NODE_AUTH_TOKEN and take the token path, not OIDC.
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 24
+
+      - name: Check the npm version (trusted publishing needs npm 11.5.1 or later)
+        run: |
+          node --version
+          npm --version
+          if [ "$(printf '%s\n' 11.5.1 "$(npm --version)" | sort -V | head -n 1)" != "11.5.1" ]; then
+            echo "::error::npm $(npm --version) is older than 11.5.1, which trusted publishing needs"
+            exit 1
+          fi
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: artifacts
+
+      # The core first: the React package pins it as a peer. A version that is already on npm is skipped, which makes
+      # "Re-run failed jobs" safe and covers a first version that the maintainer published by hand. Only a 404 means
+      # "not published"; any other npm view error stops the job.
+      - name: Publish to npm
+        run: |
+          publish() {
+            name="$1"
+            tarball="$2"
+            if out=$(npm view "$name@$VERSION" version 2>&1); then
+              echo "$name@$VERSION is already on npm: skipped"
+              return 0
+            fi
+            case "$out" in
+              *E404*) ;;
+              *)
+                echo "::error::npm view $name@$VERSION failed: $out"
+                return 1
+                ;;
+            esac
+            npm publish "$tarball" --access public --provenance
+          }
+          publish "@hnanh90/smooth-editor" "./artifacts/hnanh90-smooth-editor-$VERSION.tgz"
+          publish "@hnanh90/smooth-editor-react" "./artifacts/hnanh90-smooth-editor-react-$VERSION.tgz"
+
+  publish-nuget:
+    needs: package
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment: release
+    permissions:
+      contents: read
+      id-token: write # the OIDC token that NuGet/login exchanges for a one-hour API key
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+
+    steps:
+      - uses: actions/setup-dotnet@v6
+        with:
+          dotnet-version: 10.0.x
+
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: artifacts
+
+      # NuGet's own action, the only one outside the actions/ organization. Pinned to the full commit of its v1 tag
+      # (v1 = v1.2.0 = 8d196754b4036150537f80ac539e15c2f1028841). Re-check the SHA when you update it.
+      - name: NuGet login (OIDC)
+        id: login
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841 # v1
+        with:
+          user: ${{ vars.NUGET_USER }}
+
+      - name: Push to nuget.org
+        env:
+          NUGET_API_KEY: ${{ steps.login.outputs.NUGET_API_KEY }}
+        run: >
+          dotnet nuget push "artifacts/SmoothEditor.$VERSION.nupkg"
+          --api-key "$NUGET_API_KEY"
+          --source https://api.nuget.org/v3/index.json
+          --skip-duplicate
+
+  github-release:
+    needs: [package, publish-npm, publish-nuget]
+    if: github.event_name == 'push' && github.ref_type == 'tag'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    env:
+      VERSION: ${{ needs.package.outputs.version }}
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+          path: artifacts
+
+      # --verify-tag: the tag must exist on GitHub. A re-run after the release exists only uploads the files again.
+      - name: Create the GitHub release
+        run: |
+          if gh release view "$GITHUB_REF_NAME" > /dev/null 2>&1; then
+            gh release upload "$GITHUB_REF_NAME" --clobber \
+              "artifacts/hnanh90-smooth-editor-$VERSION.tgz" \
+              "artifacts/hnanh90-smooth-editor-react-$VERSION.tgz" \
+              "artifacts/SmoothEditor.$VERSION.nupkg"
+          else
+            gh release create "$GITHUB_REF_NAME" --verify-tag --title "$VERSION" \
+              --notes-file artifacts/RELEASE_NOTES.md \
+              "artifacts/hnanh90-smooth-editor-$VERSION.tgz" \
+              "artifacts/hnanh90-smooth-editor-react-$VERSION.tgz" \
+              "artifacts/SmoothEditor.$VERSION.nupkg"
+          fi
