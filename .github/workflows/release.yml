@@ -6,7 +6,7 @@ name: Release
 #
 # "Run workflow" (workflow_dispatch) is a dry run, also when started from a tag: it verifies and packs, uploads the
 # files as the "release" artifact, and skips every publish job. A failed publish is recovered by "Re-run failed jobs":
-# every publish step skips what is already published.
+# every publish step skips what is already published. The npm dry run skips a version that is already on npm too.
 #
 # One-time setup, by the maintainer (CONTRIBUTING.md, "Releasing"):
 # - npm: a trusted publisher for each package (`npm trust github <package> --file release.yml --repo hnanh90/smooth-editor
@@ -113,12 +113,31 @@ jobs:
         run: node scripts/release.mjs verify-artifacts artifacts --commit "$(git rev-parse HEAD)"
 
       # Prints what npm would publish; no login is needed. The "./" makes npm read a file, not a GitHub shorthand.
+      # npm 11 refuses a dry run of a version that is already on npm, so such a version is skipped here, as publish-npm
+      # skips it (a first version published by hand, or a re-run). Only a 404 means "not published"; any other npm view
+      # error stops the job. verify-artifacts above has already checked the files of every tarball.
       - name: npm publish --dry-run
         env:
           VERSION: ${{ steps.version.outputs.version }}
         run: |
-          npm publish --dry-run --access public "./artifacts/hnanh90-smooth-editor-$VERSION.tgz"
-          npm publish --dry-run --access public "./artifacts/hnanh90-smooth-editor-react-$VERSION.tgz"
+          dry_run() {
+            name="$1"
+            tarball="$2"
+            if out=$(npm view "$name@$VERSION" version 2>&1); then
+              echo "$name@$VERSION is already on npm: dry run skipped"
+              return 0
+            fi
+            case "$out" in
+              *E404*) ;;
+              *)
+                echo "::error::npm view $name@$VERSION failed: $out"
+                return 1
+                ;;
+            esac
+            npm publish --dry-run --access public "$tarball"
+          }
+          dry_run "@hnanh90/smooth-editor" "./artifacts/hnanh90-smooth-editor-$VERSION.tgz"
+          dry_run "@hnanh90/smooth-editor-react" "./artifacts/hnanh90-smooth-editor-react-$VERSION.tgz"
 
       - uses: actions/upload-artifact@v7
         with:

@@ -563,9 +563,15 @@ test('the release workflow names the explicit tarballs and no package-name short
   assert.ok(yml.includes('hnanh90-smooth-editor-react-$VERSION.tgz'));
   assert.doesNotMatch(yml, /smooth-editor-\$\{/, 'a file name built from a variable');
   // A bare relative path is read by npm as a GitHub shorthand: every tarball argument starts with ./
-  const publishLines = yml.split('\n').filter((line) => /(?:^|\s)(?:npm )?publish\b.*\.tgz/.test(line));
+  const publishLines = yml.split('\n').filter((line) => /(?:^|\s)(?:npm )?(?:publish|dry_run)\b.*\.tgz/.test(line));
   assert.ok(publishLines.length >= 4, 'two dry runs and two publish calls');
   for (const line of publishLines) for (const m of line.matchAll(/"([^"]+\.tgz)"/g)) assert.match(m[1], /^\.\//, m[1]);
+  // npm 11 refuses a dry run of a version that is already on npm (a first version published by hand): the dry run
+  // skips it, as publish-npm does, and still stops on any npm view error other than a 404.
+  const dryRun = /^      - name: npm publish --dry-run\n(?:        .*\n)*/m.exec(yml)?.[0] ?? '';
+  assert.match(dryRun, /npm view "\$name@\$VERSION" version/);
+  assert.match(dryRun, /\*E404\*\)/);
+  assert.match(dryRun, /npm publish --dry-run --access public "\$tarball"/);
   assert.match(yml, /NuGet\/login@[0-9a-f]{40} # v1/, 'NuGet/login is pinned to a full commit SHA');
   // workflow_dispatch is always a dry run, also when started from a tag (ref_type is then "tag" too): the tag name and
   // every job that publishes or releases are gated on a tag push, not on the ref type alone.
