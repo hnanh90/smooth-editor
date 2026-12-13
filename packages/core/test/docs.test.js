@@ -6,7 +6,8 @@
 //   - the package READMEs have no relative links, images or HTML src/href;
 //   - every `@hnanh90/smooth-editor…` import or URL path is an `exports` key or a file of the built package;
 //   - install commands name the right packages, CDN versions equal the core version;
-//   - the NuGet package packs its own README, and NOTICE names the bundled builds.
+//   - the NuGet package packs its own README, and NOTICE names the bundled builds;
+//   - once the CHANGELOG section of the core version is dated, no document says the packages are not published yet.
 // The repository's links are read from the packages' own metadata, so a renamed repository changes one place.
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
@@ -14,6 +15,7 @@ import { existsSync, readFileSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { repo } from './paths.js';
+import { parseChangelog } from '../../../scripts/lib/release.mjs';
 
 const root = fileURLToPath(repo);
 const read = (rel) => readFileSync(path.join(root, rel), 'utf8');
@@ -339,4 +341,18 @@ test('README.md and CLAUDE.md document every root npm script', () => {
     assert.ok(command.test(read('CLAUDE.md')), `CLAUDE.md does not document npm run ${name}`);
   }
   assert.equal(rootPackage.scripts['dev:angular'], 'npm --prefix samples/web/angular start');
+});
+
+// --- Not published yet -----------------------------------------------------------------------------
+
+test('no document says the packages are not published once the CHANGELOG section of the core version is dated', () => {
+  // npm freezes the README per version, so a "not published yet" note must be gone before the release is dated.
+  const section = parseChangelog(read('CHANGELOG.md')).find((s) => s.name === core.version);
+  if (!section?.date) return; // not released yet: the note is allowed
+  const claim = /not published yet|not on (?:nuget|npm)(?: or (?:nuget|npm))? yet|(?:nuget|npm)(?: and| or) (?:nuget|npm) yet|not (?:yet )?(?:released|published|available)\b/i;
+  for (const file of [...READMES, 'CONTRIBUTING.md', 'CLAUDE.md']) {
+    const text = outsideFences(read(file));
+    const found = text.split(/\r?\n/).find((line) => claim.test(line));
+    assert.ok(!found, `${file} says the packages are not published, but ${core.version} is dated in CHANGELOG.md: ${found}`);
+  }
 });
