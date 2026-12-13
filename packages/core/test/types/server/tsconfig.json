@@ -1,0 +1,15 @@
+{
+  "$comment": "A server project without the DOM lib: @hnanh90/smooth-editor/policy (the allow-list and the sanitizer adapters) must type-check there. Compiled by test/types.test.js with tsc --noEmit.",
+  "compilerOptions": {
+    "strict": true,
+    "noEmit": true,
+    "target": "es2022",
+    "module": "esnext",
+    "moduleResolution": "bundler",
+    "lib": ["es2022"],
+    "types": [],
+    "skipLibCheck": false,
+    "forceConsistentCasingInFileNames": true
+  },
+  "include": ["*.ts"]
+}

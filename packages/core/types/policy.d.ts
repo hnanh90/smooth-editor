@@ -1,4 +1,5 @@
-// Types of @hnanh90/smooth-editor/policy: what editor HTML contains, for configuring a sanitizer. No Tiptap, no DOM.
+// Types of @hnanh90/smooth-editor/policy: what editor HTML contains, for configuring a sanitizer, and the adapters
+// for sanitize-html and DOMPurify. No Tiptap, no DOM.
 
 /** The allow-list (spec/content-policy.json). */
 export interface ContentPolicy {
@@ -22,3 +23,65 @@ export function safeUrl(value: unknown): string;
 
 /** A link href: what safeUrl() allows, plus `mailto:` and `tel:`, otherwise ''. */
 export function safeLinkUrl(value: unknown): string;
+
+// Sanitizer adapters. Self-contained: no DOM types and no import from sanitize-html or DOMPurify.
+
+/** Options of the sanitizer adapters. */
+export interface SanitizerOptions {
+  /**
+   * The output mode of the HTML to sanitize. 'classes' (the default) also removes `style`; 'inline' keeps the inline
+   * CSS properties of the policy whose values are plain (no `url(`, `expression(`, escapes, comments or `!`).
+   */
+  outputMode?: 'classes' | 'inline';
+}
+
+/** The attributes of a tag, as sanitize-html passes them to `transformTags`. */
+export interface SanitizeHtmlAttributes {
+  [name: string]: string;
+}
+
+/** The options toSanitizeHtmlOptions() returns: structurally compatible with sanitize-html's `IOptions`. */
+export interface SanitizeHtmlOptions {
+  allowedTags: string[];
+  allowedAttributes: { [tag: string]: string[] };
+  allowedClasses: { [tag: string]: Array<string | RegExp> };
+  /** Inline mode only. */
+  allowedStyles?: { [tag: string]: { [property: string]: RegExp[] } };
+  allowedSchemes: string[];
+  allowedSchemesByTag: { [tag: string]: string[] };
+  allowedSchemesAppliedToAttributes: string[];
+  allowProtocolRelative: boolean;
+  disallowedTagsMode: 'discard';
+  parser: { decodeEntities: boolean };
+  transformTags: {
+    [tag: string]: (tagName: string, attribs: SanitizeHtmlAttributes) => { tagName: string; attribs: SanitizeHtmlAttributes };
+  };
+}
+
+/** What installDomPurifyHooks() needs of a DOMPurify instance. */
+export interface DomPurifyLike {
+  setConfig(cfg: object): void;
+  addHook(
+    entry: 'uponSanitizeAttribute',
+    fn: (node: any, data: { attrName: string; attrValue: string; keepAttr: boolean; forceKeepAttr?: boolean | undefined }) => void,
+  ): void;
+  addHook(entry: 'afterSanitizeAttributes', fn: (node: any) => void): void;
+  removeHook(entry: 'uponSanitizeAttribute' | 'afterSanitizeAttributes', fn?: unknown): unknown;
+}
+
+/**
+ * Options for sanitize-html that keep exactly what the editor writes (tags, attributes, `se-*` classes, the URL
+ * rule and, in inline mode, the inline CSS). A fresh object on every call:
+ * `sanitizeHtml(html, toSanitizeHtmlOptions({ outputMode: 'inline' }))`.
+ */
+export function toSanitizeHtmlOptions(options?: SanitizerOptions): SanitizeHtmlOptions;
+
+/**
+ * Configures a DOMPurify instance for editor HTML (setConfig plus an `uponSanitizeAttribute` and an
+ * `afterSanitizeAttributes` hook) and returns it. Use a dedicated instance: the config and the hooks apply to every
+ * later sanitize() call of that instance, and sanitize() then ignores a per-call config. Calling it again on the same
+ * instance replaces the previous config and hooks. Hooks added before it run first and cannot keep what it removes
+ * (attributes outside the allow-list, rejected values), even with `forceKeepAttr` or by rewriting `attrName`; hooks
+ * added after it can override it. Throws a TypeError when `purify` is not a DOMPurify instance with a DOM.
+ */
+export function installDomPurifyHooks<T extends DomPurifyLike>(purify: T, options?: SanitizerOptions): T;

@@ -12,7 +12,7 @@ It is a standalone library. It must not depend on, or mention, any particular si
 
 - `package.json` (root): private npm workspace (`packages/*`, `samples/web/vue` and `samples/web/react`) with the repo-level scripts. Run every `npm` command at the repository root.
 - `packages/core/`: the editor core, `@hnanh90/smooth-editor` on npm. `npm run build` writes `smooth-editor.js` (ESM) and `smooth-content.js` (IIFE) into `src/SmoothEditor/wwwroot`, and `packages/core/dist/` (library, standalone, `standalone/smooth-content.js` (the same IIFE, byte for byte), `element.js` and `standalone/element.js` (register `<smooth-editor>`), `policy.js`, `content.js`, `locales/<code>.js` (imported by the library build; the bundles inline them), `types/`; git-ignored).
-  - `src/`: sources. `enums.js`, `policy.js` and `labels.js` read the JSON below.
+  - `src/`: sources. `enums.js`, `policy.js` and `labels.js` read the JSON below. `sanitizers.js` holds the sanitizer adapters (`toSanitizeHtmlOptions`, `installDomPurifyHooks`), re-exported by `policy.js` (the `./policy` entry), never by `index.js`.
   - `locales/`: `en.json` and `vi.json`, the UI labels (camelCase names of the `SmoothEditorLabels` properties); `locales/content/`: the labels of `smooth-content.js` (public-page sliders).
   - `spec/`: `enums.json` (value lists), `content-policy.json` (sanitizer allow-list), `url-vectors.json` (the URL rule) and `theme-vectors.json` (`ToCssVariables`), shared by JS, the generated C# and the conformance app.
   - `styles/`: the CSS sources. The build copies them to `wwwroot` (with a banner) and `dist/styles`.
@@ -73,3 +73,4 @@ dotnet pack src/SmoothEditor -c Release -o artifacts
 - HTML travels from JS to .NET as a stream (`IJSStreamReference`), never as a plain interop string, to stay under the SignalR message limit.
 - JS owns only the contents of the Blazor mount element. It never adds nodes to, or changes attributes of, an element Blazor renders; it may only call `.click()` on the hidden `InputFile`s and listen to their events.
 - Every block with a dialog has a built-in dialog in `packages/core/src/ui/dialogs/` (`test/dialogs-roundtrip.test.js` enforces it). Uploaded image URLs pass `IsAllowedImageSrc` (C# bridge) and `safeUrl()` (dialog).
+- `src/sanitizers.js` (`toSanitizeHtmlOptions`, `installDomPurifyHooks`, in `./policy`) imports no sanitizer; sanitize-html and DOMPurify are test-only dev dependencies. The adapters follow `spec/content-policy.json` and the URL rule.

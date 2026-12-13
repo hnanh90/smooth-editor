@@ -99,6 +99,17 @@ test('the type tests compile with tsc (strict; positive and @ts-expect-error cas
   assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
 });
 
+test('./policy type-checks without the DOM lib (test/types/server: lib es2022, no @types)', { skip }, () => {
+  const tsc = require.resolve('typescript/bin/tsc');
+  const config = path('test/types/server/tsconfig.json');
+  assert.deepEqual(JSON.parse(readFileSync(config, 'utf8')).compilerOptions.lib, ['es2022']);
+  const result = spawnSync(process.execPath, [tsc, '-p', config, '--pretty', 'false'], { encoding: 'utf8' });
+  assert.equal(result.status, 0, `${result.stdout}${result.stderr}`);
+  // policy.d.ts stands alone: no import, no reference, no DOM type.
+  const declaration = readFileSync(path('types/policy.d.ts', dist), 'utf8');
+  assert.doesNotMatch(declaration, /^\s*import\b|\/\/\/\s*<reference|\b(?:Element|Node|Document|Window|HTML\w*Element)\b/m);
+});
+
 test('every entry declares exactly the value exports of its built module', { skip }, async () => {
   const { checker } = program();
   for (const [entry, [declaration, module]] of Object.entries(ENTRIES)) {
