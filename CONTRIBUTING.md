@@ -94,6 +94,16 @@ CI runs the same builds and tests on every pull request, and checks that the com
 
 In the pull request, describe what changed and why. Link the issue it closes, and add screenshots for anything visible.
 
+## Breaking changes
+
+SmoothEditor is public since 0.1.0, so people have installed it and have saved content. The full rule is in [CLAUDE.md](CLAUDE.md#rules) ("Compatibility"). In short:
+
+- The public surface is the C# API, the JS exports and `.d.ts`, the `<smooth-editor>` attributes, properties and events, the `onOpenDialog` values, CSS class names and `--se-*`/`--se-ui-*` variables, asset paths and package entries. Internal contracts (`blazor-adapter.js` and the C# side, `Generated/*.g.cs`, `HOST_UPLOAD`, test helpers) ship together and may change freely.
+- Describe a breaking change under a `### Breaking` heading in `## [Unreleased]` of `CHANGELOG.md`, with the old and the new form.
+- Deprecate first where it is cheap: keep the old form for one minor release, with C# `[Obsolete("Use X")]` or, in JS, a one-time `console.warn`.
+- While the version is 0.x, a release with a breaking change bumps the minor version (`npm run bump -- 0.2.0`); a patch release never breaks.
+- HTML saved by an earlier version must keep loading and round-tripping, or be upgraded on load. When you change what a block writes, add the previous output as a fixture that must still load (see [docs/adding-a-block.md](docs/adding-a-block.md#changing-a-blocks-html)).
+
 ## Review
 
 The maintainer reviews every pull request and may ask for changes. Once it is approved, it is merged with a squash commit. Please be patient: this is a side project.
