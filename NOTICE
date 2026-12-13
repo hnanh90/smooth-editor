@@ -1,8 +1,9 @@
 SmoothEditor
 Copyright 2026 hnanh90
 
-This product is licensed under the Apache License, Version 2.0 (see LICENSE).
+Licensed under the Apache License, Version 2.0 (see LICENSE).
 
-This product bundles third-party open-source software (Tiptap, ProseMirror and
-others) licensed under the MIT License. Their copyright notices and license
-texts are in THIRD-PARTY-NOTICES.md.
+The bundled builds (the SmoothEditor NuGet package, and dist/standalone/ in the
+@hnanh90/smooth-editor npm package) include third-party open-source software
+(Tiptap, ProseMirror and others) licensed under the MIT License. Their copyright
+notices and license texts are in THIRD-PARTY-NOTICES.md.

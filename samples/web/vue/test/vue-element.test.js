@@ -1,5 +1,5 @@
-// Vue 3 against the real <smooth-editor> (@hnanh90/smooth-editor/element, built in packages/core/dist): what the README
-// promises and what it warns about. Templates are compiled at runtime with app.config.compilerOptions.isCustomElement
+// Vue 3 against the real <smooth-editor> (@hnanh90/smooth-editor/element, built in packages/core/dist): what the README's Vue
+// section promises and what it warns about. Templates are compiled at runtime with app.config.compilerOptions.isCustomElement
 // set explicitly, as the SFC build does with the option in vite.config.ts. Cases that need the element undefined at
 // first (late registration, hydration before the element script) run in a separate process.
 import { test } from 'node:test';

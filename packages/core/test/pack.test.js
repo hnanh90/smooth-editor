@@ -1,7 +1,7 @@
 // Checks what `npm pack` puts into the two npm packages (a dry run at the repository root, as the release packs them):
-// the core ships dist/ (the licence files included) and its package.json; the React wrapper ships index.js,
-// index.d.ts, its package.json, and the repository's LICENSE and NOTICE, which its prepack script copies in and its
-// postpack script removes again. Skipped without dist/ (`npm run build`). The expected file lists are
+// the core ships dist/ (the licence files included), its README.md and its package.json; the React wrapper ships
+// index.js, index.d.ts, its README.md, its package.json, and the repository's LICENSE and NOTICE, which its prepack
+// script copies in and its postpack script removes again. Skipped without dist/ (`npm run build`). The expected file lists are
 // expectedPackFiles() of scripts/lib/release.mjs, the same ones the release workflow checks the packed tarballs
 // against.
 import { test } from 'node:test';
@@ -44,7 +44,7 @@ function packDryRun() {
   return Array.isArray(parsed) ? parsed : Object.values(parsed);
 }
 
-test('npm pack: the core ships dist/ and package.json; the React wrapper its files plus LICENSE and NOTICE', { skip }, () => {
+test('npm pack: the core ships dist/, README.md and package.json; the React wrapper its files plus README.md, LICENSE and NOTICE', { skip }, () => {
   const results = packDryRun();
   const byName = Object.fromEntries(results.map((r) => [r.name, r]));
   const corePkg = pkgOf(core);
@@ -57,12 +57,13 @@ test('npm pack: the core ships dist/ and package.json; the React wrapper its fil
   assert.deepEqual(files(corePkg.name), expected[corePkg.name].files);
   assert.deepEqual(files(reactPkg.name), expected[reactPkg.name].files);
 
-  // The list itself: dist/ with the licence files and the standalone content script, and the React wrapper's five files.
-  for (const file of ['dist/LICENSE', 'dist/NOTICE', 'dist/THIRD-PARTY-NOTICES.md', 'dist/standalone/smooth-content.js', 'package.json']) {
+  // The list itself: dist/ with the licence files and the standalone content script plus the README and package.json,
+  // and the React wrapper's six files.
+  for (const file of ['dist/LICENSE', 'dist/NOTICE', 'dist/THIRD-PARTY-NOTICES.md', 'dist/standalone/smooth-content.js', 'README.md', 'package.json']) {
     assert.ok(expected[corePkg.name].files.includes(file), file);
   }
-  assert.ok(expected[corePkg.name].files.every((f) => f === 'package.json' || f.startsWith('dist/')));
-  assert.deepEqual(expected[reactPkg.name].files, ['LICENSE', 'NOTICE', 'index.d.ts', 'index.js', 'package.json']);
+  assert.ok(expected[corePkg.name].files.every((f) => f === 'README.md' || f === 'package.json' || f.startsWith('dist/')));
+  assert.deepEqual(expected[reactPkg.name].files, ['LICENSE', 'NOTICE', 'README.md', 'index.d.ts', 'index.js', 'package.json']);
 
   // The tarball names the release workflow uploads: hnanh90-<package>-<version>.tgz.
   assert.equal(byName[corePkg.name].filename, `hnanh90-smooth-editor-${corePkg.version}.tgz`);

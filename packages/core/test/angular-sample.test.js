@@ -46,7 +46,7 @@ test('the README\'s Angular directive is the sample\'s file, character for chara
   const file = 'src/app/smooth-editor-value-accessor.ts';
   const code = readFileSync(new URL(file, sample), 'utf8');
   const readme = readFileSync(new URL('README.md', repo), 'utf8');
-  const start = readme.indexOf('\n## Angular (preview)\n');
+  const start = readme.indexOf('\n## Angular\n');
   assert.ok(start >= 0, 'README has an Angular section');
   const section = readme.slice(start, readme.indexOf('\n## ', start + 1));
   const blocks = [...section.matchAll(/^```ts\n([\s\S]*?)^```$/gm)].map((m) => m[1]);
